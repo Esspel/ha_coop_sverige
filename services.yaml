@@ -342,3 +342,45 @@ get_purchase_history:
       required: false
       selector:
         text:
+activate_offer:
+  name: Aktivera personligt erbjudande
+  description: Aktiverar ett icke-aktiverat personligt erbjudande via Coop API.
+  fields:
+    offer_identifier:
+      name: Erbjudande-ID
+      description: Unikt identifier för erbjudandet (från offerPropositions).
+      required: true
+      example: "01a22fadc351612665d1f4699c5a76bf"
+      selector:
+        text
+    entry_id:
+      name: Integrations-ID
+      description: Home Assistant config entry ID (valfritt vid enbart ett konto).
+      required: false
+      selector:
+        text
+
+add_offer_to_shopping_list:
+  name: Lägg erbjudande i inköpslista
+  description: Lägger ett personligt erbjudande (aktivt eller ej aktiverat) som produkt i en Coop-inköpslista.
+  fields:
+    offer_identifier:
+      name: Erbjudande-ID
+      description: Unikt identifier för erbjudandet (från offerPropositions eller inactive).
+      required: true
+      example: "01a22fadc351612665d1f4699c5a76bf"
+      selector:
+        text
+    list_id:
+      name: Inköpsliste-ID
+      description: Om tomt används första tillgängliga lista.
+      required: false
+      example: "3102741"
+      selector:
+        text
+    entry_id:
+      name: Integrations-ID
+      description: Home Assistant config entry ID (valfritt vid enbart ett konto).
+      required: false
+      selector:
+        text

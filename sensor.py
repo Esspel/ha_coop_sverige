@@ -412,6 +412,9 @@ class CoopPersonalOffersSensor(CoopBaseSensor):
         return {
             "personal_offers": self.coordinator.data.get("personal_offers", []),
             "active_offers": self.coordinator.data.get("active_personal_offers", []),
+            "inactive_offers": self.coordinator.data.get(
+                "inactive_personal_offers", []
+            ),
         }
 
 

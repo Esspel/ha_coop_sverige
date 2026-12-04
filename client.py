@@ -305,10 +305,76 @@ class CoopAPIClient:
 
     # --- Personal Offers API ---
 
-    async def get_personal_offers(self) -> dict[str, Any] | list[dict[str, Any]]:
-        """Fetch targeted personal member offers."""
-        url = f"{PERSONAL_OFFERS_BASE}/offers?api-version=v2&channels=MobileApp&status=1&status=3&status=4"
+    async def get_personal_offers(
+        self, store_ledger: str | int | None = None
+    ) -> dict[str, Any] | list[dict[str, Any]]:
+        """Fetch targeted personal member offers.
+
+        When store_ledger is provided, the query is scoped to that
+        store's offers via the storeList parameter.
+        """
+        params = ["api-version=v2", "channels=Coopse", "status=1", "status=3", "status=4"]
+        if store_ledger is not None:
+            params.append(f"storeList={store_ledger}")
+        url = f"{PERSONAL_OFFERS_BASE}/offers?{'&'.join(params)}"
         return await self._api_request("GET", url)
+
+    async def activate_offer(self, identifier: str) -> dict[str, Any]:
+        """Activate a personal offer by its identifier."""
+        url = (
+            f"{PERSONAL_OFFERS_BASE}/offers/activate/{identifier}"
+            f"?api-version=v2&channels=Coopse"
+        )
+        return await self._api_request("GET", url)
+
+    def _build_offer_product(self, offer: dict[str, Any]) -> dict[str, Any]:
+        """Build a shopping list product row for an offer."""
+        offer_data = offer if isinstance(offer, dict) else {}
+        identifier = (
+            offer_data.get("identifier")
+            or (offer_data.get("offer") or {}).get("identifier")
+            or offer_data.get("id")
+        )
+        offer_obj: dict[str, Any] = {}
+        raw_offer = offer_data.get("offer")
+        if not isinstance(raw_offer, dict):
+            raw_offer = offer_data
+        if isinstance(raw_offer, dict):
+            offer_obj = {
+                k: v
+                for k, v in raw_offer.items()
+                if k
+                in (
+                    "AppDisplay",
+                    "Display",
+                    "ValidityStart",
+                    "ValidityEnd",
+                    "name",
+                    "title",
+                )
+            }
+        product: dict[str, Any] = {"offerIdentifier": str(identifier) if identifier else None}
+        if identifier:
+            product["offerType"] = "GKE"
+            if offer_obj:
+                product["offerObject"] = offer_obj
+        return product
+
+    async def add_offer_to_shopping_list(
+        self,
+        shopping_list_id: str | int,
+        offer: dict[str, Any],
+    ) -> Any:
+        """Add an offer to a shopping list as a product row."""
+        product = self._build_offer_product(offer)
+        if product.get("offerIdentifier") is None:
+            raise CoopAPIError("Offer has no identifier")
+        action = {
+            "actionType": 0,
+            "shoppingListID": str(shopping_list_id),
+            "Products": [product],
+        }
+        return await self.execute_shopping_list_actions([action])
 
     # --- Store & Deals API ---
 

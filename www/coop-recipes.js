@@ -1,0 +1,93 @@
+class CoopRecipeSearchCard extends HTMLElement {
+  set hass(hass) {
+    this._hass = hass;
+    if (!this.content) {
+      this.innerHTML = `
+        <ha-card header="Coop Recept">
+          <div class="card-content">
+            <form id="recipe-search-form" class="search-form">
+              <input type="text" id="recipe-query" placeholder="Sök recept..." required class="styled-input">
+              <button type="submit" class="styled-btn">Sök</button>
+            </form>
+            <div id="recipe-results" class="results"></div>
+          </div>
+        </ha-card>
+        <style>
+          .card-content { display: flex; flex-direction: column; gap: 12px; }
+          .search-form { display: flex; gap: 8px; }
+          .styled-input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+          .styled-btn { padding: 8px 14px; border: none; border-radius: 6px; background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: bold; cursor: pointer; }
+          .results { display: flex; flex-direction: column; gap: 6px; }
+          .recipe-item { padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color); }
+        </style>
+      `;
+      this.content = true;
+      this._bindEvents();
+    }
+  }
+
+  _bindEvents() {
+    const form = this.querySelector('#recipe-search-form');
+    if (!form) return;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this._search();
+    });
+  }
+
+  async _search() {
+    const queryInput = this.querySelector('#recipe-query');
+    const query = queryInput ? queryInput.value.trim() : '';
+    if (!query) return;
+    const results = this.querySelector('#recipe-results');
+    if (!results) return;
+    results.textContent = 'Söker...';
+
+    const hass = this._hass;
+    if (!hass || !hass.callService) {
+      results.textContent = 'Home Assistant oåtkomligt';
+      return;
+    }
+
+    try {
+      const response = await hass.callService(
+        'ha_coop_sverige',
+        'search_recipes',
+        { query: query }
+      );
+      // search_recipes is registered without response support in some versions;
+      // fall back to a state query of the sensor attributes if response is undefined.
+      let result = response && response.getResponse ? response.getResponse() : response;
+      if (!result || !result.result) {
+        // Fallback: read latest data via hass states is not available here;
+        // report service was called.
+        results.innerHTML = '<div class="recipe-item">Sökning startad</div>';
+        return;
+      }
+      const data = result.result;
+      const items = (data && data.results) ? data.results : [];
+      if (!Array.isArray(items) || items.length === 0) {
+        results.innerHTML = '<div class="recipe-item">Inga recept hittades</div>';
+        return;
+      }
+      results.innerHTML = items
+        .map(
+          (r) =>
+            `<div class="recipe-item"><b>${r.title || r.name || 'Recept'}</b>${r.description ? '<br>' + r.description : ''}</div>`
+        )
+        .join('');
+    } catch (err) {
+      results.textContent = 'Sökning misslyckades: ' + err;
+    }
+  }
+
+  setConfig(config) {
+    this._config = config;
+  }
+
+  getCardSize() {
+    return 4;
+  }
+}
+
+customElements.define('coop-recipe-search-card', CoopRecipeSearchCard);

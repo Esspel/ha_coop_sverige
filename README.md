@@ -104,11 +104,18 @@ Spåra ditt medlemskap och dina intjänade poäng/kronor:
 ## 📊 Dashboard-exempel (Lovelace)
 
 ### 1. Inköpslista (Anpassat kort)
-Standardkort för att enkelt lägga till, bocka av och hantera varor på din Coop-inköpslista:
+Standardkort för att enkelt lägga till, bocka av och hantera varor på din Coop-inköpslista. Kortet har även en dropdown för att välja ett personligt erbjudande och lägga till det i listan:
 ```yaml
 type: custom:coop-shopping-list-card
 ```
 *Obs! Lägg till `/ha_coop_sverige_static/coop.js` som JavaScript-modul under **Inställningar → Dashboards → Resurser** i Home Assistant.*
+
+### 2. Receptsökning (Anpassat kort)
+Eget kort för att söka recept hos Coop:
+```yaml
+type: custom:coop-recipe-search-card
+```
+*Obs! Lägg till `/ha_coop_sverige_static/coop-recipes.js` som JavaScript-modul under **Inställningar → Dashboards → Resurser** i Home Assistant.*
 
 ### 2. Aktiva Medlemserbjudanden & Rabattkuponger
 Visar dina personliga rabatter och kuponger i en överskådlig grid-lista med hjälp av `auto-entities`:
@@ -310,10 +317,27 @@ response_variable: erbjudanden
 ```
 
 #### `ha_coop_sverige.get_personal_offers`
-Hämtar dina aktiva personliga rabattkuponger.
+Hämtar dina personliga rabattkuponger (aktiva och ej aktiverade). Om `store_id` utelämnas hämtas erbjudanden utan butikssyn.
 ```yaml
 action: ha_coop_sverige.get_personal_offers
 response_variable: kuponger
+```
+
+#### `ha_coop_sverige.activate_offer`
+Aktiverar ett icke-aktiverat personligt erbjudande. Erbjudandets `status` ändras från `"4"` till `"3"`.
+```yaml
+action: ha_coop_sverige.activate_offer
+data:
+  offer_identifier: "01a22fadc351612665d1f4699c5a76bf"
+```
+
+#### `ha_coop_sverige.add_offer_to_shopping_list`
+Lägger ett personligt erbjudande som en produkt i en inköpslista. Aktiverar inte erbjudandet automatiskt – anropa `activate_offer` separat vid behov. Om `list_id` utelämnas används första tillgängliga lista.
+```yaml
+action: ha_coop_sverige.add_offer_to_shopping_list
+data:
+  offer_identifier: "01a22fadc351612665d1f4699c5a76bf"
+  list_id: "3102741"
 ```
 
 ---

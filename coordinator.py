@@ -80,7 +80,10 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Failed to fetch shopping lists: %s", e)
 
         # 3. Fetch personal member offers
+        # (first without storeList so they work even without a store;
+        #  refetched with storeList once a store ledger is known)
         personal_offers: list[dict[str, Any]] = []
+        store_ledger: str | int | None = None
         try:
             raw_offers = await self.api_client.get_personal_offers()
             if isinstance(raw_offers, list):
@@ -108,6 +111,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             if manual_ledger:
                 manual_ledger_str = str(manual_ledger).strip()
+                store_ledger = manual_ledger_str
                 try:
                     primary_store_info = await self.api_client.get_store_info(
                         manual_ledger_str
@@ -180,6 +184,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         or first_store.get("reskontranummer")
                     )
                     if ledger:
+                        store_ledger = ledger
                         try:
                             primary_store_info = await self.api_client.get_store_info(
                                 ledger
@@ -201,6 +206,26 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             )
         except Exception as e:  # noqa: BLE001
             _LOGGER.warning("Failed to fetch stores: %s", e)
+
+        # Refetch personal offers scoped to the store when the ledger
+        # is known (falls back silently if the store was not found).
+        if store_ledger is not None:
+            try:
+                raw_offers = await self.api_client.get_personal_offers(store_ledger)
+                if isinstance(raw_offers, list):
+                    personal_offers = raw_offers
+                elif isinstance(raw_offers, dict):
+                    personal_offers = (
+                        raw_offers.get("offerPropositions")
+                        or raw_offers.get("offers")
+                        or raw_offers.get("personalOffers")
+                        or raw_offers.get("items")
+                        or []
+                    )
+            except Exception as e:  # noqa: BLE001
+                _LOGGER.debug(
+                    "Could not refetch personal offers with storeList: %s", e
+                )
 
         # Robust hantering av svarstyper
         yearly = yearly if isinstance(yearly, dict) else {}
@@ -277,11 +302,17 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Räkna aktiva personliga erbjudanden
         active_offers = []
+        inactive_offers = []
         for offer in personal_offers:
-            if isinstance(offer, dict):
-                status = offer.get("status")
-                if status in (1, "1", 3, "3", "Active", "active") or status is None:
-                    active_offers.append(offer)
+            if not isinstance(offer, dict):
+                continue
+            status = offer.get("status")
+            if status in (1, "1", 3, "3", "Active", "active") or status is None:
+                active_offers.append(offer)
+            else:
+                # Status "4" (and anything else) is an offer that is
+                # not yet activated; activate it explicitly if needed.
+                inactive_offers.append(offer)
 
         # Beräkna antal varor i alla inköpslistor
         total_items_count = 0
@@ -316,6 +347,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "unchecked_shopping_items": unchecked_items_count,
             "personal_offers": personal_offers,
             "active_personal_offers": active_offers,
+            "inactive_personal_offers": inactive_offers,
             "favorite_stores": favorite_stores,
             "primary_store_info": primary_store_info,
             "primary_store_offers": primary_store_offers,

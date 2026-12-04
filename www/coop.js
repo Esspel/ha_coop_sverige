@@ -51,6 +51,10 @@ class CoopShoppingListCard extends HTMLElement {
               </div>
               <button type="submit" class="styled-btn add-btn">Lägg till vara</button>
             </form>
+            <div class="offer-form">
+              <select id="offer-select" class="styled-select offer-select"></select>
+              <button id="add-offer-btn" class="styled-btn add-offer-btn">Lägg till erbjudande</button>
+            </div>
           </div>
         </ha-card>
         <style>
@@ -79,6 +83,9 @@ class CoopShoppingListCard extends HTMLElement {
           .styled-btn { padding: 8px 14px; border-radius: 6px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: bold; cursor: pointer; }
           .styled-btn:hover { opacity: 0.9; }
           .danger-btn { background: var(--error-color, #db4437); color: #fff; }
+          .offer-form { display: flex; gap: 6px; margin-top: 10px; }
+          .offer-select { flex: 1; }
+          .add-offer-btn { background: var(--secondary-color, #6c757d); }
         </style>
       `;
       this.content = true;
@@ -87,6 +94,7 @@ class CoopShoppingListCard extends HTMLElement {
     }
 
     this._updateListsDropdown();
+    this._updateOffersDropdown();
     this._renderItems();
   }
 
@@ -108,6 +116,9 @@ class CoopShoppingListCard extends HTMLElement {
       e.preventDefault();
       this._addItem();
     });
+
+    const addOfferBtn = this.querySelector('#add-offer-btn');
+    addOfferBtn.addEventListener('click', () => this._addOfferToShoppingList());
   }
 
   _getCoopTodoEntities() {
@@ -282,6 +293,51 @@ class CoopShoppingListCard extends HTMLElement {
     await this._hass.callService('ha_coop_sverige', 'add_item', payload);
 
     nameInput.value = '';
+  }
+
+  _getPersonalOffers() {
+    const offersSensor = Object.values(this._hass.states).find(
+      (e) => e.entity_id.startsWith('sensor.') && e.attributes && Array.isArray(e.attributes.inactive_offers)
+    );
+    if (!offersSensor) return [];
+    const active = offersSensor.attributes.active_offers || [];
+    const inactive = offersSensor.attributes.inactive_offers || [];
+    return active.concat(inactive);
+  }
+
+  _updateOffersDropdown() {
+    const select = this.querySelector('#offer-select');
+    if (!select) return;
+    const offers = this._getPersonalOffers();
+    if (!offers.length) {
+      select.innerHTML = '<option value="">Inga erbjudanden</option>';
+      return;
+    }
+    const currentVal = this._currentOfferIdentifier || '';
+    select.innerHTML = offers
+      .map((o, idx) => {
+        const name = o.name || (o.offer && o.offer.name) || 'Erbjudande';
+        const identifier = o.identifier || (o.offer && o.offer.identifier) || idx;
+        const status = o.status || (o.offer && o.offer.status);
+        const tag = status === '4' ? ' (ej aktiverat)' : '';
+        return `<option value="${identifier}" ${String(identifier) === String(currentVal) ? 'selected' : ''}>${name}${tag}</option>`;
+      })
+      .join('');
+  }
+
+  async _addOfferToShoppingList() {
+    const select = this.querySelector('#offer-select');
+    if (!select || !select.value) return;
+    const offerId = select.value;
+    const listEntity = this._hass.states[this.currentListEntityId];
+    const listId = listEntity ? (listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name) : null;
+
+    const payload = {
+      offer_identifier: String(offerId),
+    };
+    if (listId) payload.list_id = String(listId);
+
+    await this._hass.callService('ha_coop_sverige', 'add_offer_to_shopping_list', payload);
   }
 
   async _toggleItem(item) {

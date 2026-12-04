@@ -19,6 +19,8 @@ from .const import (
     SERVICE_CREATE_SHOPPING_LIST,
     SERVICE_DELETE_ITEM,
     SERVICE_DELETE_SHOPPING_LIST,
+    SERVICE_ACTIVATE_OFFER,
+    SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
     SERVICE_GET_PERSONAL_OFFERS,
     SERVICE_GET_STORE_INFO,
     SERVICE_GET_STORE_OFFERS,
@@ -64,6 +66,7 @@ ATTR_UNIT = "unit"
 ATTR_PLACEMENT = "placement"
 ATTR_IS_CHECKED = "is_checked"
 ATTR_STORE_ID = "store_id"
+ATTR_OFFER_IDENTIFIER = "offer_identifier"
 
 SCHEMA_ADD_ITEM = vol.Schema(
     {
@@ -127,6 +130,29 @@ SCHEMA_STORE = vol.Schema(
 
 SCHEMA_PERSONAL_OFFERS = vol.Schema(
     {
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
+SCHEMA_SEARCH_RECIPES = vol.Schema(
+    {
+        vol.Optional("query", default=""): cv.string,
+        vol.Optional("categories"): [cv.string],
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
+SCHEMA_ACTIVATE_OFFER = vol.Schema(
+    {
+        vol.Required(ATTR_OFFER_IDENTIFIER): cv.string,
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
+SCHEMA_ADD_OFFER_TO_SHOPPING_LIST = vol.Schema(
+    {
+        vol.Required(ATTR_OFFER_IDENTIFIER): cv.string,
+        vol.Optional(ATTR_LIST_ID): cv.string,
         vol.Optional(ATTR_ENTRY_ID): cv.string,
     }
 )
@@ -501,6 +527,76 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             _LOGGER.error("Failed to fetch purchase history: %s", err)
             return {"success": False, "error": str(err)}
 
+    async def handle_activate_offer(call: ServiceCall) -> ServiceResponse:
+        """Activate a personal offer by its identifier."""
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        identifier = call.data[ATTR_OFFER_IDENTIFIER]
+
+        try:
+            result = await coordinator.api_client.activate_offer(identifier)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.error("Failed to activate offer %s: %s", identifier, err)
+            return {"success": False, "error": str(err)}
+
+        await coordinator.async_request_refresh()
+        return {"success": True, "offer_identifier": identifier, "result": result}
+
+    async def handle_add_offer_to_shopping_list(call: ServiceCall) -> ServiceResponse:
+        """Add an offer to a shopping list (does not activate it)."""
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        identifier = call.data[ATTR_OFFER_IDENTIFIER]
+
+        # Find the offer in the coordinator's personal offers
+        offer = None
+        offers = coordinator.data.get("personal_offers", []) if coordinator.data else []
+        for candidate in offers:
+            if not isinstance(candidate, dict):
+                continue
+            if (
+                candidate.get("identifier") == identifier
+                or str(candidate.get("id")) == str(identifier)
+            ):
+                offer = candidate
+                break
+        if offer is None:
+            # Search inactive offers too
+            inactive = coordinator.data.get("inactive_personal_offers", []) if coordinator.data else []
+            for candidate in inactive:
+                if not isinstance(candidate, dict):
+                    continue
+                if (
+                    candidate.get("identifier") == identifier
+                    or str(candidate.get("id")) == str(identifier)
+                ):
+                    offer = candidate
+                    break
+
+        if offer is None:
+            return {
+                "success": False,
+                "error": f"Offer not found: {identifier}",
+            }
+
+        list_id = await _resolve_list_id(
+            coordinator, call.data.get(ATTR_LIST_ID)
+        )
+
+        try:
+            await coordinator.api_client.add_offer_to_shopping_list(
+                shopping_list_id=list_id,
+                offer=offer,
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.error("Failed to add offer %s to list %s: %s", identifier, list_id, err)
+            return {"success": False, "error": str(err)}
+
+        await coordinator.async_request_refresh()
+        return {
+            "success": True,
+            "offer_identifier": identifier,
+            "list_id": list_id,
+        }
+
     # Register all actions with response support enabled
     resp_kwargs = (
         {"supports_response": OPTIONAL_RESPONSE}
@@ -580,16 +676,26 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
-        "search_recipes",
+        SERVICE_SEARCH_RECIPES,
         handle_search_recipes,
-        schema=vol.Schema(
-            {
-                vol.Optional("query", default=""): cv.string,
-                vol.Optional("categories"): [cv.string],
-                vol.Optional(ATTR_ENTRY_ID): cv.string,
-            }
-        ),
+        schema=SCHEMA_SEARCH_RECIPES,
+        **resp_kwargs,
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ACTIVATE_OFFER,
+        handle_activate_offer,
+        schema=SCHEMA_ACTIVATE_OFFER,
+        **resp_kwargs,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
+        handle_add_offer_to_shopping_list,
+        schema=SCHEMA_ADD_OFFER_TO_SHOPPING_LIST,
+        **resp_kwargs,
+    )
+
 
     hass.services.async_register(
         DOMAIN,
