@@ -1,7 +1,7 @@
 {
   "domain": "ha_coop_sverige",
   "name": "Coop Sverige integration",
-  "version": "1.1.0",
+  "version": "1.1.6",
   "documentation": "https://github.com/Esspel/ha_coop_sverige",
   "issue_tracker": "https://github.com/Esspel/ha_coop_sverige/issues",
   "dependencies": ["http", "frontend"],
