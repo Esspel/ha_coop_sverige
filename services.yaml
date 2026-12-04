@@ -352,13 +352,13 @@ activate_offer:
       required: true
       example: "01a22fadc351612665d1f4699c5a76bf"
       selector:
-        text
+        text:
     entry_id:
       name: Integrations-ID
       description: Home Assistant config entry ID (valfritt vid enbart ett konto).
       required: false
       selector:
-        text
+        text:
 
 add_offer_to_shopping_list:
   name: Lägg erbjudande i inköpslista
@@ -370,14 +370,14 @@ add_offer_to_shopping_list:
       required: true
       example: "01a22fadc351612665d1f4699c5a76bf"
       selector:
-        text
+        text:
     list_id:
       name: Inköpsliste-ID
       description: Om tomt används första tillgängliga lista.
       required: false
       example: "3102741"
       selector:
-        text
+        text:
     entry_id:
       name: Integrations-ID
       description: Home Assistant config entry ID (valfritt vid enbart ett konto).
