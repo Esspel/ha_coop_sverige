@@ -8,7 +8,7 @@ add_item:
       required: true
       example: "Mjölk 1.5L"
       selector:
-        text:
+        text: {}
     quantity:
       name: Kvantitet
       description: Antal eller mängd.
@@ -16,7 +16,7 @@ add_item:
       default: "1"
       example: "2"
       selector:
-        text:
+        text: {}
     unit:
       name: Enhet
       description: Måttenhet som stöds av Coop (st, kg, g, l, dl, pkt).
@@ -64,13 +64,13 @@ add_item:
       required: false
       example: "3051572"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Home Assistant config entry ID (valfritt vid enbart ett konto).
       required: false
       selector:
-        text:
+        text: {}
 
 update_item:
   name: Uppdatera vara i inköpslista
@@ -82,7 +82,7 @@ update_item:
       required: true
       example: "123456"
       selector:
-        text:
+        text: {}
     is_checked:
       name: Avbockad
       description: Sätt till sant för att bocka av varan, falskt för att avmarkera.
@@ -95,14 +95,14 @@ update_item:
       required: false
       example: "Ekologisk Mjölk"
       selector:
-        text:
+        text: {}
     quantity:
       name: Kvantitet
       description: Uppdaterad kvantitet.
       required: false
       example: "3"
       selector:
-        text:
+        text: {}
     unit:
       name: Enhet
       description: Uppdaterad enhet (st, kg, g, l, dl, pkt).
@@ -148,13 +148,13 @@ update_item:
       description: ID för listan. Kan utelämnas om produkten kan lokaliseras automatiskt.
       required: false
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 delete_item:
   name: Ta bort vara från inköpslista
@@ -166,19 +166,19 @@ delete_item:
       required: true
       example: "123456"
       selector:
-        text:
+        text: {}
     list_id:
       name: Inköpsliste-ID
       description: ID för listan. Kan utelämnas om produkten hittas automatiskt.
       required: false
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 clear_completed:
   name: Rensa avbockade varor
@@ -189,13 +189,13 @@ clear_completed:
       description: ID för listan som ska rensas. Om tomt används första tillgängliga lista.
       required: false
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 create_shopping_list:
   name: Skapa inköpslista
@@ -207,13 +207,13 @@ create_shopping_list:
       required: true
       example: "Helghandling"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 delete_shopping_list:
   name: Ta bort inköpslista
@@ -225,13 +225,13 @@ delete_shopping_list:
       required: true
       example: "3051572"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 get_store_info:
   name: Hämta butiksinformation
@@ -243,13 +243,13 @@ get_store_info:
       required: false
       example: "012345"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 get_store_offers:
   name: Hämta butikserbjudanden & kampanjer
@@ -261,13 +261,13 @@ get_store_offers:
       required: false
       example: "012345"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 get_personal_offers:
   name: Hämta personliga medlemserbjudanden
@@ -278,7 +278,7 @@ get_personal_offers:
       description: Config entry ID (valfritt).
       required: false
       selector:
-        text:
+        text: {}
 
 get_shopping_lists:
   name: Hämta inköpslistor
@@ -289,7 +289,7 @@ get_shopping_lists:
       description: Config entry ID (valfritt vid enbart ett konto).
       required: false
       selector:
-        text:
+        text: {}
 
 search_recipes:
   name: Sök recept
@@ -300,19 +300,22 @@ search_recipes:
       description: Text att söka efter.
       required: false
       selector:
-        text:
+        text: {}
     categories:
       name: Kategorier
       description: Filtrera sökningen efter receptkategorier.
       required: false
       selector:
-        object:
+        list:
+          items:
+            selector:
+              text:
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt vid flera konton).
       required: false
       selector:
-        text:
+        text: {}
 
 get_purchase_history:
   name: Hämta köphistorik
@@ -341,7 +344,7 @@ get_purchase_history:
       description: Config entry ID (valfritt vid flera konton).
       required: false
       selector:
-        text:
+        text: {}
 activate_offer:
   name: Aktivera personligt erbjudande
   description: Aktiverar ett icke-aktiverat personligt erbjudande via Coop API.
@@ -352,13 +355,13 @@ activate_offer:
       required: true
       example: "01a22fadc351612665d1f4699c5a76bf"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Home Assistant config entry ID (valfritt vid enbart ett konto).
       required: false
       selector:
-        text:
+        text: {}
 
 add_offer_to_shopping_list:
   name: Lägg erbjudande i inköpslista
@@ -370,17 +373,17 @@ add_offer_to_shopping_list:
       required: true
       example: "01a22fadc351612665d1f4699c5a76bf"
       selector:
-        text:
+        text: {}
     list_id:
       name: Inköpsliste-ID
       description: Om tomt används första tillgängliga lista.
       required: false
       example: "3102741"
       selector:
-        text:
+        text: {}
     entry_id:
       name: Integrations-ID
       description: Home Assistant config entry ID (valfritt vid enbart ett konto).
       required: false
       selector:
-        text:
+        text: {}

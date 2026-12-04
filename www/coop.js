@@ -297,7 +297,7 @@ class CoopShoppingListCard extends HTMLElement {
 
   _getPersonalOffers() {
     const offersSensor = Object.values(this._hass.states).find(
-      (e) => e.entity_id.startsWith('sensor.') && e.attributes && Array.isArray(e.attributes.inactive_offers)
+      (e) => e.attributes && (Array.isArray(e.attributes.active_offers) || Array.isArray(e.attributes.inactive_offers))
     );
     if (!offersSensor) return [];
     const active = offersSensor.attributes.active_offers || [];

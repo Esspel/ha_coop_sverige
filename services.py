@@ -14,16 +14,16 @@ except ImportError:
 
 from .const import (
     DOMAIN,
+    SERVICE_ACTIVATE_OFFER,
     SERVICE_ADD_ITEM,
+    SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
     SERVICE_CLEAR_COMPLETED,
     SERVICE_CREATE_SHOPPING_LIST,
     SERVICE_DELETE_ITEM,
     SERVICE_DELETE_SHOPPING_LIST,
-    SERVICE_ACTIVATE_OFFER,
-    SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
     SERVICE_GET_PERSONAL_OFFERS,
-    SERVICE_GET_SHOPPING_LISTS,
     SERVICE_GET_PURCHASE_HISTORY,
+    SERVICE_GET_SHOPPING_LISTS,
     SERVICE_GET_STORE_INFO,
     SERVICE_GET_STORE_OFFERS,
     SERVICE_SEARCH_RECIPES,
@@ -214,9 +214,8 @@ async def _resolve_list_id(
                 lid_str == name_cand
                 or lid_str.endswith(name_cand)
                 or name_cand in lid_str
-            ):
-                if candidate:
-                    return candidate
+            ) and candidate:
+                return candidate
         # If it looks numeric or looks like an ID (not a friendly name with spaces that doesn't match), try to use as-is
         if lid_str and not lid_str.startswith("Coop ") and " " not in lid_str:
             return lid_str
