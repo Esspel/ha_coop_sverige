@@ -22,6 +22,8 @@ from .const import (
     SERVICE_ACTIVATE_OFFER,
     SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
     SERVICE_GET_PERSONAL_OFFERS,
+    SERVICE_GET_SHOPPING_LISTS,
+    SERVICE_GET_PURCHASE_HISTORY,
     SERVICE_GET_STORE_INFO,
     SERVICE_GET_STORE_OFFERS,
     SERVICE_SEARCH_RECIPES,
@@ -645,7 +647,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
-        "get_shopping_lists",
+        SERVICE_GET_SHOPPING_LISTS,
         handle_get_shopping_lists,
         schema=vol.Schema(
             {
@@ -700,7 +702,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
-        "get_purchase_history",
+        SERVICE_GET_PURCHASE_HISTORY,
         handle_get_purchase_history,
         schema=vol.Schema(
             {
@@ -709,4 +711,5 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 vol.Optional(ATTR_ENTRY_ID): cv.string,
             }
         ),
+        **resp_kwargs,
     )
