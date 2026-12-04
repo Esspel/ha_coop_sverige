@@ -88,7 +88,7 @@ update_item:
       description: Sätt till sant för att bocka av varan, falskt för att avmarkera.
       required: false
       selector:
-        boolean:
+        boolean: {}
     name:
       name: Nytt varunamn
       description: Uppdaterat namn på varan.
@@ -309,7 +309,7 @@ search_recipes:
         list:
           items:
             selector:
-              text:
+              text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt vid flera konton).
@@ -345,6 +345,7 @@ get_purchase_history:
       required: false
       selector:
         text: {}
+
 activate_offer:
   name: Aktivera personligt erbjudande
   description: Aktiverar ett icke-aktiverat personligt erbjudande via Coop API.

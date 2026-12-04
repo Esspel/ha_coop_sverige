@@ -166,8 +166,8 @@ async def async_setup_entry(
             if entity:
                 try:
                     hass.async_create_task(entity.async_remove(force_remove=True))
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception:
+                    _LOGGER.debug("Failed to remove entity during list sync", exc_info=True)
             existing_list_ids.discard(lid)
             entities_by_id.pop(lid, None)
 
@@ -365,7 +365,7 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                     }
                 )
             attrs["items"] = items
-        except Exception:
+        except Exception:  # noqa: BLE001
             attrs["items"] = []
         return attrs
 

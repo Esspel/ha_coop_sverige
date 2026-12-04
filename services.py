@@ -1,8 +1,10 @@
 """Services for the Coop Sverige integration."""
 import logging
+from typing import Any
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 try:
@@ -58,6 +60,39 @@ def normalize_placement(placement: str | None) -> str:
         if cleaned == valid_norm or cleaned in valid_norm:
             return valid
     return placement.strip()
+
+
+def _extract_list_id(data: dict[str, Any]) -> str:
+    """Extract shopping list ID across known Coop API key variants."""
+    return str(
+        data.get("id")
+        or data.get("shoppingListID")
+        or data.get("shoppingListId")
+        or data.get("listId")
+        or data.get("ID")
+        or ""
+    )
+
+
+def _extract_product_id(data: dict[str, Any]) -> str:
+    """Extract product ID across known Coop API key variants."""
+    return str(
+        data.get("id")
+        or data.get("productId")
+        or data.get("ID")
+        or ""
+    )
+
+
+def _extract_lists_container(raw: Any) -> list[dict[str, Any]]:
+    """Normalize raw shopping lists payload into a list of dicts."""
+    if isinstance(raw, dict):
+        items = raw.get("shoppingLists") or raw.get("lists") or raw.get("items") or []
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        items = []
+    return [item for item in items if isinstance(item, dict)]
 
 
 ATTR_ENTRY_ID = "entry_id"
@@ -124,6 +159,12 @@ SCHEMA_DELETE_LIST = vol.Schema(
     }
 )
 
+SCHEMA_GET_SHOPPING_LISTS = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
 SCHEMA_STORE = vol.Schema(
     {
         vol.Optional(ATTR_STORE_ID): cv.string,
@@ -140,7 +181,15 @@ SCHEMA_PERSONAL_OFFERS = vol.Schema(
 SCHEMA_SEARCH_RECIPES = vol.Schema(
     {
         vol.Optional("query", default=""): cv.string,
-        vol.Optional("categories"): [cv.string],
+        vol.Optional("categories"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
+SCHEMA_GET_PURCHASE_HISTORY = vol.Schema(
+    {
+        vol.Optional("year"): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100)),
+        vol.Optional("month"): vol.All(vol.Coerce(int), vol.Range(min=1, max=12)),
         vol.Optional(ATTR_ENTRY_ID): cv.string,
     }
 )
@@ -165,7 +214,7 @@ def _get_coordinator(hass: HomeAssistant, entry_id: str | None) -> CoopCoordinat
     """Helper to get coordinator instance."""
     entries: dict[str, CoopCoordinator] = hass.data.get(DOMAIN, {})
     if not entries:
-        raise ValueError("No Coop integration entries found")
+        raise HomeAssistantError("No Coop integration entries found")
     if entry_id and entry_id in entries:
         return entries[entry_id]
     return next(iter(entries.values()))
@@ -177,80 +226,51 @@ async def _resolve_list_id(
     """Resolve shopping list ID, defaulting to first available or one containing the product."""
     try:
         raw = await coordinator.api_client.get_shopping_lists()
-    except Exception:
+    except Exception:  # noqa: BLE001
         raw = coordinator.data.get("shopping_lists") if coordinator.data else None
-    if isinstance(raw, dict):
-        shopping_lists = (
-            raw.get("shoppingLists") or raw.get("lists") or raw.get("items") or []
-        )
-    elif isinstance(raw, list):
-        shopping_lists = raw
-    else:
-        shopping_lists = coordinator.data.get("shopping_lists") if coordinator.data else []
-        if isinstance(shopping_lists, dict):
-            shopping_lists = (
-                shopping_lists.get("shoppingLists") or shopping_lists.get("lists") or []
-            )
+
+    shopping_lists = _extract_lists_container(raw)
+    if not shopping_lists and coordinator.data:
+        shopping_lists = _extract_lists_container(coordinator.data.get("shopping_lists"))
 
     if list_id:
-        # If it's an actual ID that exists in lists, use it
         lid_str = str(list_id).strip()
         for s_list in shopping_lists:
-            if not isinstance(s_list, dict):
-                continue
-            candidate = str(
-                s_list.get("id")
-                or s_list.get("shoppingListID")
-                or s_list.get("shoppingListId")
-                or s_list.get("listId")
-                or s_list.get("ID")
-                or ""
-            )
+            candidate = _extract_list_id(s_list)
             if candidate and candidate == lid_str:
                 return candidate
-            # If name matches friendly name like "Coop ..." or just name
+
             name_cand = str(s_list.get("name") or s_list.get("Name") or "")
-            if name_cand and (
-                lid_str == name_cand
-                or lid_str.endswith(name_cand)
-                or name_cand in lid_str
-            ) and candidate:
+            if (
+                name_cand
+                and (
+                    lid_str == name_cand
+                    or lid_str.endswith(name_cand)
+                    or name_cand in lid_str
+                )
+                and candidate
+            ):
                 return candidate
-        # If it looks numeric or looks like an ID (not a friendly name with spaces that doesn't match), try to use as-is
+
         if lid_str and not lid_str.startswith("Coop ") and " " not in lid_str:
             return lid_str
-        # Otherwise fall through to default
 
-    # If product_id given, search which list contains it
     if product_id:
         for s_list in shopping_lists:
-            lid = str(
-                s_list.get("id")
-                or s_list.get("shoppingListID")
-                or s_list.get("shoppingListId")
-                or s_list.get("listId")
-                or s_list.get("ID")
-                or ""
+            lid = _extract_list_id(s_list)
+            products = (
+                s_list.get("Products") or s_list.get("products") or s_list.get("items") or []
             )
-            Products = s_list.get("Products") or s_list.get("products") or s_list.get("items") or []
-            for p in Products:
-                pid = str(p.get("id") or p.get("productId") or p.get("ID") or "")
-                if pid == str(product_id):
+            for p in products:
+                if isinstance(p, dict) and _extract_product_id(p) == str(product_id):
                     return lid
 
-    # Default to first available list
     if shopping_lists:
-        first = shopping_lists[0]
-        return str(
-            first.get("id")
-            or first.get("shoppingListID")
-            or first.get("shoppingListId")
-            or first.get("listId")
-            or first.get("ID")
-            or ""
-        )
+        first_id = _extract_list_id(shopping_lists[0])
+        if first_id:
+            return first_id
 
-    raise ValueError("No shopping lists found in account")
+    raise HomeAssistantError("No shopping lists found in account")
 
 
 def _resolve_store_id(coordinator: CoopCoordinator, store_id: str | None) -> str:
@@ -259,7 +279,7 @@ def _resolve_store_id(coordinator: CoopCoordinator, store_id: str | None) -> str
         return str(store_id)
 
     favs = coordinator.data.get("favorite_stores") or []
-    if favs:
+    if favs and isinstance(favs[0], dict):
         first = favs[0]
         ledger = (
             first.get("ledgerAccountNumber")
@@ -270,7 +290,7 @@ def _resolve_store_id(coordinator: CoopCoordinator, store_id: str | None) -> str
         if ledger:
             return str(ledger)
 
-    raise ValueError("No store ID provided and no favorite store found")
+    raise HomeAssistantError("No store ID provided and no favorite store found")
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
@@ -342,20 +362,24 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         list_id = await _resolve_list_id(coordinator, call.data.get(ATTR_LIST_ID))
 
-        shopping_lists = coordinator.data.get("shopping_lists") or []
-        if isinstance(shopping_lists, dict):
-            shopping_lists = (
-                shopping_lists.get("shoppingLists") or shopping_lists.get("lists") or []
-            )
+        shopping_lists = _extract_lists_container(
+            coordinator.data.get("shopping_lists") if coordinator.data else None
+        )
 
-        checked_ids = []
+        checked_ids: list[str] = []
         for s_list in shopping_lists:
-            if str(s_list.get("id") or s_list.get("shoppingListID") or "") == list_id:
-                for p in s_list.get("Products") or []:
-                    if p.get("isChecked") or p.get("checked"):
-                        pid = p.get("id") or p.get("productId")
+            if _extract_list_id(s_list) == list_id:
+                products = (
+                    s_list.get("Products")
+                    or s_list.get("products")
+                    or s_list.get("items")
+                    or []
+                )
+                for p in products:
+                    if isinstance(p, dict) and (p.get("isChecked") or p.get("checked")):
+                        pid = _extract_product_id(p)
                         if pid:
-                            checked_ids.append(str(pid))
+                            checked_ids.append(pid)
                 break
 
         if checked_ids:
@@ -372,65 +396,36 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         name = call.data[ATTR_NAME]
 
-        new_list_id = None
+        new_list_id: str | None = None
 
-        # 1. Skapa listan via API:et och fånga svarsdata direkt
         try:
             api_response = await coordinator.api_client.create_shopping_list(name)
             _LOGGER.debug("Create shopping list API response: %s", api_response)
             if isinstance(api_response, dict):
-                new_list_id = (
-                    api_response.get("id")
-                    or api_response.get("shoppingListID")
-                    or api_response.get("shoppingListId")
-                    or api_response.get("listId")
-                )
+                extracted = _extract_list_id(api_response)
+                new_list_id = extracted or None
             elif isinstance(api_response, (str, int)):
                 new_list_id = str(api_response)
-        except Exception as err:  # noqa: BLE001  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Failed to create shopping list on Coop: %s", err)
 
-        # 2. Om ID inte returnerades direkt i POST-svaret, gör en sökning bland listorna
         if not new_list_id:
             try:
                 raw_lists = await coordinator.api_client.get_shopping_lists()
-                if isinstance(raw_lists, dict):
-                    shopping_lists = (
-                        raw_lists.get("shoppingLists")
-                        or raw_lists.get("lists")
-                        or raw_lists.get("items")
-                        or []
-                    )
-                elif isinstance(raw_lists, list):
-                    shopping_lists = raw_lists
-                else:
-                    shopping_lists = []
+                shopping_lists = _extract_lists_container(raw_lists)
 
-                # Leta efter exakt namnmatchning
                 for s in shopping_lists:
-                    if (
-                        isinstance(s, dict)
-                        and str(s.get("name")).strip().lower() == name.strip().lower()
-                    ):
-                        new_list_id = (
-                            s.get("id")
-                            or s.get("shoppingListID")
-                            or s.get("shoppingListId")
-                            or s.get("listId")
-                        )
-                        break
+                    if str(s.get("name") or s.get("Name") or "").strip().lower() == name.strip().lower():
+                        extracted = _extract_list_id(s)
+                        if extracted:
+                            new_list_id = extracted
+                            break
 
-                # Om fortfarande None, ta den senast tillagda listan (sista i listan)
                 if not new_list_id and shopping_lists:
-                    last_item = shopping_lists[-1]
-                    if isinstance(last_item, dict):
-                        new_list_id = (
-                            last_item.get("id")
-                            or last_item.get("shoppingListID")
-                            or last_item.get("shoppingListId")
-                            or last_item.get("listId")
-                        )
-            except Exception as err:  # noqa: BLE001  # noqa: BLE001
+                    extracted = _extract_list_id(shopping_lists[-1])
+                    if extracted:
+                        new_list_id = extracted
+            except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Could not fetch fresh lists after creation: %s", err)
 
         await coordinator.async_request_refresh()
@@ -439,42 +434,23 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     async def handle_delete_list(call: ServiceCall) -> ServiceResponse:
         """Delete a shopping list and return status."""
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
-        list_id = call.data[ATTR_LIST_ID]
+        list_id = await _resolve_list_id(coordinator, call.data[ATTR_LIST_ID])
 
         await coordinator.api_client.delete_shopping_list(list_id)
         await coordinator.async_request_refresh()
         return {"success": True, "list_id": list_id}
-    
-    
-    async def handle_get_shopping_lists(
-        call: ServiceCall,
-    ) -> ServiceResponse:
+
+    async def handle_get_shopping_lists(call: ServiceCall) -> ServiceResponse:
         """Fetch all shopping lists from Coop."""
-        coordinator = _get_coordinator(
-            hass, call.data.get(ATTR_ENTRY_ID)
-        )
-
-        shopping_lists = (
-            await coordinator.api_client.get_shopping_lists()
-        )
-
-        if isinstance(shopping_lists, dict):
-            shopping_lists = (
-                shopping_lists.get("shoppingLists")
-                or shopping_lists.get("lists")
-                or shopping_lists.get("items")
-                or []
-            )
-
-        if not isinstance(shopping_lists, list):
-            shopping_lists = []
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        raw_lists = await coordinator.api_client.get_shopping_lists()
+        shopping_lists = _extract_lists_container(raw_lists)
 
         return {
             "success": True,
             "count": len(shopping_lists),
             "shopping_lists": shopping_lists,
         }
-
 
     async def handle_get_store_info(call: ServiceCall) -> ServiceResponse:
         """Get store details, opening hours, services and holiday calendar."""
@@ -510,9 +486,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 query=query, categories=categories
             )
             return {"success": True, "results": result}
-        except Exception as err:  # noqa: BLE001  # noqa: BLE001
+        except Exception as err:
             _LOGGER.error("Failed to search recipes: %s", err)
-            return {"success": False, "error": str(err)}
+            raise HomeAssistantError(f"Failed to search recipes: {err}") from err
 
     async def handle_get_purchase_history(call: ServiceCall) -> ServiceResponse:
         """Fetch monthly purchase history."""
@@ -525,9 +501,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 year=year, month=month
             )
             return {"success": True, "history": history}
-        except Exception as err:  # noqa: BLE001  # noqa: BLE001
+        except Exception as err:
             _LOGGER.error("Failed to fetch purchase history: %s", err)
-            return {"success": False, "error": str(err)}
+            raise HomeAssistantError(f"Failed to fetch purchase history: {err}") from err
 
     async def handle_activate_offer(call: ServiceCall) -> ServiceResponse:
         """Activate a personal offer by its identifier."""
@@ -536,9 +512,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
         try:
             result = await coordinator.api_client.activate_offer(identifier)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             _LOGGER.error("Failed to activate offer %s: %s", identifier, err)
-            return {"success": False, "error": str(err)}
+            raise HomeAssistantError(f"Failed to activate offer {identifier}: {err}") from err
 
         await coordinator.async_request_refresh()
         return {"success": True, "offer_identifier": identifier, "result": result}
@@ -548,8 +524,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         identifier = call.data[ATTR_OFFER_IDENTIFIER]
 
-        # Find the offer in the coordinator's personal offers
-        offer = None
+        offer: dict[str, Any] | None = None
         offers = coordinator.data.get("personal_offers", []) if coordinator.data else []
         for candidate in offers:
             if not isinstance(candidate, dict):
@@ -560,9 +535,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             ):
                 offer = candidate
                 break
+
         if offer is None:
-            # Search inactive offers too
-            inactive = coordinator.data.get("inactive_personal_offers", []) if coordinator.data else []
+            inactive = (
+                coordinator.data.get("inactive_personal_offers", [])
+                if coordinator.data
+                else []
+            )
             for candidate in inactive:
                 if not isinstance(candidate, dict):
                     continue
@@ -574,23 +553,20 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     break
 
         if offer is None:
-            return {
-                "success": False,
-                "error": f"Offer not found: {identifier}",
-            }
+            raise HomeAssistantError(f"Offer not found: {identifier}")
 
-        list_id = await _resolve_list_id(
-            coordinator, call.data.get(ATTR_LIST_ID)
-        )
+        list_id = await _resolve_list_id(coordinator, call.data.get(ATTR_LIST_ID))
 
         try:
             await coordinator.api_client.add_offer_to_shopping_list(
                 shopping_list_id=list_id,
                 offer=offer,
             )
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             _LOGGER.error("Failed to add offer %s to list %s: %s", identifier, list_id, err)
-            return {"success": False, "error": str(err)}
+            raise HomeAssistantError(
+                f"Failed to add offer {identifier} to list {list_id}: {err}"
+            ) from err
 
         await coordinator.async_request_refresh()
         return {
@@ -599,7 +575,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             "list_id": list_id,
         }
 
-    # Register all actions with response support enabled
     resp_kwargs = (
         {"supports_response": OPTIONAL_RESPONSE}
         if OPTIONAL_RESPONSE is not None
@@ -648,11 +623,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         SERVICE_GET_SHOPPING_LISTS,
         handle_get_shopping_lists,
-        schema=vol.Schema(
-            {
-                vol.Optional(ATTR_ENTRY_ID): cv.string,
-            }
-        ),
+        schema=SCHEMA_GET_SHOPPING_LISTS,
         **resp_kwargs,
     )
     hass.services.async_register(
@@ -697,18 +668,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=SCHEMA_ADD_OFFER_TO_SHOPPING_LIST,
         **resp_kwargs,
     )
-
-
     hass.services.async_register(
         DOMAIN,
         SERVICE_GET_PURCHASE_HISTORY,
         handle_get_purchase_history,
-        schema=vol.Schema(
-            {
-                vol.Optional("year"): cv.positive_int,
-                vol.Optional("month"): cv.positive_int,
-                vol.Optional(ATTR_ENTRY_ID): cv.string,
-            }
-        ),
+        schema=SCHEMA_GET_PURCHASE_HISTORY,
         **resp_kwargs,
     )
