@@ -3,7 +3,6 @@
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"
-CONF_BETALA_REFRESH_TOKEN = "betala_refresh_token"
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_EMAIL = "email"
 CONF_NAME = "name"
@@ -29,7 +28,6 @@ SHOPPING_LIST_BASE = "https://proxy.api.coop.se/digital/shoppinglist"
 PERSONAL_OFFERS_BASE = "https://external.api.coop.se/digital/personaloffers"
 STORE_BASE = "https://proxy.api.coop.se/external/store"
 OFFERS_BASE = "https://external.api.coop.se/dke/offers"
-RECEIPT_BASE = "https://api.betala.coop.se/kvitto/rest"
 
 # API Versions
 API_V1 = "v1"

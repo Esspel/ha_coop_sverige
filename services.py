@@ -1,6 +1,5 @@
 """Services for the Coop Sverige integration."""
 import logging
-import os
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
@@ -472,50 +471,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         offers = await coordinator.api_client.get_personal_offers()
         return {"offers": offers}
 
-    async def handle_get_receipts(call: ServiceCall) -> ServiceResponse:
-        """Fetch recent receipts."""
-        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
-        from_date = call.data.get("from_date")
-        to_date = call.data.get("to_date")
-        per_page = call.data.get("per_page", 15)
-
-        try:
-            res = await coordinator.api_client.get_receipts(
-                from_date=from_date, to_date=to_date, per_page=per_page
-            )
-            return {
-                "success": True,
-                "receipts": res.get("data", []),
-                "total": res.get("total", 0),
-            }
-        except Exception as err:  # noqa: BLE001  # noqa: BLE001
-            _LOGGER.error("Failed to fetch receipts: %s", err)
-            return {"success": False, "error": str(err)}
-
-    async def handle_download_receipt_pdf(call: ServiceCall) -> ServiceResponse:
-        """Download formal receipt PDF and save locally or return metadata."""
-        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
-        receipt_id = call.data["receipt_id"]
-
-        try:
-            pdf_bytes = await coordinator.api_client.get_formal_receipt_pdf(receipt_id)
-
-            dest_dir = hass.config.path("www", "coop_receipts")
-            await hass.async_add_executor_job(os.makedirs, dest_dir, True)
-            file_path = os.path.join(dest_dir, f"kvitto_{receipt_id}.pdf")
-
-            def _save_file() -> None:
-                with open(file_path, "wb") as f:
-                    f.write(pdf_bytes)
-
-            await hass.async_add_executor_job(_save_file)
-
-            url_path = f"/local/coop_receipts/kvitto_{receipt_id}.pdf"
-            return {"success": True, "file_path": file_path, "url": url_path}
-        except Exception as err:  # noqa: BLE001  # noqa: BLE001
-            _LOGGER.error("Failed to download receipt PDF: %s", err)
-            return {"success": False, "error": str(err)}
-
     async def handle_search_recipes(call: ServiceCall) -> ServiceResponse:
         """Search Coop recipes."""
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
@@ -622,31 +577,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         handle_get_personal_offers,
         schema=SCHEMA_PERSONAL_OFFERS,
         **resp_kwargs,
-    )
-    hass.services.async_register(
-        DOMAIN,
-        "get_receipts",
-        handle_get_receipts,
-        schema=vol.Schema(
-            {
-                vol.Optional("from_date"): cv.string,
-                vol.Optional("to_date"): cv.string,
-                vol.Optional("per_page"): cv.positive_int,
-                vol.Optional(ATTR_ENTRY_ID): cv.string,
-            }
-        ),
-        **resp_kwargs,
-    )
-    hass.services.async_register(
-        DOMAIN,
-        "download_receipt_pdf",
-        handle_download_receipt_pdf,
-        schema=vol.Schema(
-            {
-                vol.Required("receipt_id"): cv.string,
-                vol.Optional(ATTR_ENTRY_ID): cv.string,
-            }
-        ),
     )
     hass.services.async_register(
         DOMAIN,

@@ -291,54 +291,6 @@ get_shopping_lists:
       selector:
         text:
 
-get_receipts:
-  name: Hämta kvitton
-  description: Hämtar kvitton från Coop.
-  fields:
-    entry_id:
-      name: Integrations-ID
-      description: Config entry ID (valfritt vid flera konton).
-      required: false
-      selector:
-        text:
-    from_date:
-      name: Från datum
-      description: Filtrera kvitton från detta datum.
-      required: false
-      selector:
-        date:
-    to_date:
-      name: Till datum
-      description: Filtrera kvitton till detta datum.
-      required: false
-      selector:
-        date:
-    per_page:
-      name: Antal per sida
-      description: Antal kvitton som ska hämtas.
-      required: false
-      selector:
-        number:
-          min: 1
-          mode: box
-
-download_receipt_pdf:
-  name: Ladda ner kvitto som PDF
-  description: Hämtar ett kvitto som PDF och sparar det lokalt.
-  fields:
-    receipt_id:
-      name: Kvitto-ID
-      description: ID för kvittot som ska laddas ner.
-      required: true
-      selector:
-        text:
-    entry_id:
-      name: Integrations-ID
-      description: Config entry ID (valfritt vid flera konton).
-      required: false
-      selector:
-        text:
-
 search_recipes:
   name: Sök recept
   description: Söker efter recept hos Coop.

@@ -9,7 +9,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import selector
 
 from .const import (
-    CONF_BETALA_REFRESH_TOKEN,
     CONF_EMAIL,
     CONF_NAME,
     CONF_SCAN_INTERVAL,
@@ -27,7 +26,6 @@ _LOGGER = logging.getLogger(__name__)
 
 def _get_user_schema(
     default_cookie: str = "",
-    default_betala_refresh_token: str = "",
     default_store: str = "",
     default_interval: int = DEFAULT_SCAN_INTERVAL,
 ) -> vol.Schema:
@@ -35,9 +33,6 @@ def _get_user_schema(
     return vol.Schema(
         {
             vol.Required(CONF_SESSION_COOKIE, default=default_cookie): selector(
-                {"text": {"type": "password"}}
-            ),
-            vol.Optional(CONF_BETALA_REFRESH_TOKEN, default=default_betala_refresh_token): selector(
                 {"text": {"type": "password"}}
             ),
             vol.Optional(CONF_STORE_LEDGER_ACCOUNT, default=default_store): selector(
@@ -59,7 +54,6 @@ def _get_user_schema(
 
 def _get_options_schema(
     default_cookie: str = "",
-    default_betala_refresh_token: str = "",
     default_store: str = "",
     default_interval: int = DEFAULT_SCAN_INTERVAL,
 ) -> vol.Schema:
@@ -67,9 +61,6 @@ def _get_options_schema(
     return vol.Schema(
         {
             vol.Required(CONF_SESSION_COOKIE, default=default_cookie): selector(
-                {"text": {"type": "password"}}
-            ),
-            vol.Optional(CONF_BETALA_REFRESH_TOKEN, default=default_betala_refresh_token): selector(
                 {"text": {"type": "password"}}
             ),
             vol.Optional(CONF_STORE_LEDGER_ACCOUNT, default=default_store): selector(
@@ -114,7 +105,6 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             session_cookie = user_input[CONF_SESSION_COOKIE].strip()
-            betala_refresh_token = user_input.get(CONF_BETALA_REFRESH_TOKEN, "").strip()
             store_ledger = user_input.get(CONF_STORE_LEDGER_ACCOUNT, "").strip()
             scan_interval = user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
 
@@ -136,7 +126,6 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=name,
                     data={
                         CONF_SESSION_COOKIE: session_cookie,
-                        CONF_BETALA_REFRESH_TOKEN: betala_refresh_token,
                         CONF_SUB_KEY: DEFAULT_SUB_KEY,
                         CONF_STORE_LEDGER_ACCOUNT: store_ledger if store_ledger else None,
                         CONF_SCAN_INTERVAL: scan_interval,
@@ -164,7 +153,6 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             session_cookie = user_input[CONF_SESSION_COOKIE].strip()
-            betala_refresh_token = user_input.get(CONF_BETALA_REFRESH_TOKEN, "").strip()
 
             try:
                 result = await _validate_cookie(self.hass, session_cookie)
@@ -179,21 +167,17 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     **conf_entry.data,
                     CONF_SESSION_COOKIE: session_cookie,
                 }
-                if betala_refresh_token:
-                    new_data[CONF_BETALA_REFRESH_TOKEN] = betala_refresh_token
 
                 self.hass.config_entries.async_update_entry(conf_entry, data=new_data)
                 await self.hass.config_entries.async_reload(conf_entry.entry_id)
                 return self.async_abort(reason="reauth_successful")
 
         old_cookie = conf_entry.data.get(CONF_SESSION_COOKIE, "") if conf_entry else ""
-        old_token = conf_entry.data.get(CONF_BETALA_REFRESH_TOKEN, "") if conf_entry else ""
 
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=_get_user_schema(
                 default_cookie=old_cookie,
-                default_betala_refresh_token=old_token,
             ),
             errors=errors,
         )
@@ -237,9 +221,6 @@ class CoopOptionsFlowHandler(config_entries.OptionsFlow):
         cookie = self.config_entry.options.get(
             CONF_SESSION_COOKIE
         ) or self.config_entry.data.get(CONF_SESSION_COOKIE, "")
-        betala_refresh_token = self.config_entry.options.get(
-            CONF_BETALA_REFRESH_TOKEN
-        ) or self.config_entry.data.get(CONF_BETALA_REFRESH_TOKEN, "")
         store_ledger = self.config_entry.options.get(
             CONF_STORE_LEDGER_ACCOUNT
         ) or self.config_entry.data.get(CONF_STORE_LEDGER_ACCOUNT, "")
@@ -251,7 +232,6 @@ class CoopOptionsFlowHandler(config_entries.OptionsFlow):
             step_id="init",
             data_schema=_get_options_schema(
                 default_cookie=cookie,
-                default_betala_refresh_token=betala_refresh_token,
                 default_store=store_ledger,
                 default_interval=int(scan_interval),
             ),

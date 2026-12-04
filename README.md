@@ -3,14 +3,16 @@
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/default)
 [![Validate](https://img.shields.io/badge/HA-Integration-blue.svg)](https://www.home-assistant.io/)
 
-En komplett och kraftfull Home Assistant-integration för **Coop Sverige**. Integrationen ger dig inte bara full koll på dina **bonussaldon och medlemsrabatter**, utan integrerar även Coops digitala **inköpslistor** (direkt i Home Assistants Todo-plattform), **personliga medlemserbjudanden**, samt **butiksinformation, ordinarie och avvikande öppettider (helgdagar) och serviceutbud**.
+En komplett och kraftfull Home Assistant-integration för **Coop Sverige**. Integrationen ger dig full koll på dina **bonussaldon och medlemsrabatter**, integrerar Coops digitala **inköpslistor** (direkt i Home Assistants Todo-plattform samt via ett eget Lovelace-kort), visar **personliga medlemserbjudanden**, **butikserbjudanden**, **butiksinformation**, samt erbjuder **receptsökning** och **köphistorik**.
 
 ---
 
 ## 🌟 Funktioner
 
-### 🛒 1. Inköpslistor (Home Assistant Todo-integration)
+### 🛒 1. Inköpslistor (Home Assistant Todo-integration & Lovelace-kort)
 - **Inbyggd To-do-plattform**: Alla dina Coop-inköpslistor synkroniseras automatiskt som infödda `todo`-entiteter i Home Assistant (t.ex. `todo.coop_inkopslista`).
+- **Sammanfattningssensor**: `Coop Inköpslistor` visar antal inköpslistor.
+- **Anpassat Lovelace-kort**: `custom:coop-shopping-list-card` ingår via `/ha_coop_sverige_static/coop.js`.
 - **Full tvåvägs-interaktivitet**:
   - Lägg till varor direkt i Home Assistant-appen eller via Lovelace Todo-kort.
   - Bocka av och avmarkera varor i butiken eller hemma.
@@ -23,43 +25,45 @@ En komplett och kraftfull Home Assistant-integration för **Coop Sverige**. Inte
   - `ha_coop_sverige.clear_completed`: Rensa alla avbockade varor i en lista.
   - `ha_coop_sverige.create_shopping_list`: Skapa en helt ny inköpslista.
   - `ha_coop_sverige.delete_shopping_list`: Ta bort en befintlig lista.
+  - `ha_coop_sverige.get_shopping_lists`: Hämta samtliga inköpslistor och deras varor som svarsdata.
 
 ---
 
 ### 🎁 2. Personliga Medlemserbjudanden (Personal Offers API)
-- **Sensor**: `sensor.aktiva_personliga_erbjudanden` visar hur många aktiva riktade rabatter du har just nu.
-- **Attribut**: Komplett lista med:
+- **Sensor**: `Aktiva personliga erbjudanden` visar hur många aktiva riktade rabatter du har just nu.
+- **Attribut** (`personal_offers`, `active_offers`): Komplett lista med bl.a.:
   - Erbjudanderubrik och beskrivning
   - Rabatt (t.ex. 20%, 10 kr rabatt)
-  - Återstående användningar (`remainingUse`)
-  - Giltighetsdatum
-  - Aktiverande EAN-streckkoder för scanning i kassan
-  - Giltiga kanaler (appen, butik, ShopExpress etc.)
+  - Giltighetsdatum och begränsningar
+  - Aktiverande EAN-streckkoder och giltiga kanaler
 - **Åtgärd med svarsdata**: `ha_coop_sverige.get_personal_offers` returnerar samtliga erbjudanden direkt till skript och automationer.
 
 ---
 
-### 🏪 3. Butiksinformation, Helgdagar & Öppettider (Store API)
-- **Sensor**: `sensor.coop_favoritbutik` för din valda Coop-butik med:
-  - Adress, postnummer, ort, telefonnummer och webblänk
-  - **Ordinarie öppettider** för veckans alla dagar
-  - **Avvikande öppettider & Helgdagskalender** (`futureIrregularOpeningHours`): Midsommar, Julafton, Nyår, m.fl.
-  - **Varningar**: Identifierar flaggan `visibleForEndUsers` så du kan få notiser i god tid inför ändrade tider!
-  - **Tjänsteutbud / Services**: Boolska flaggor för t.ex. *Scan & Pay*, *Coop Snabbkassa*, *Salladsbar*, samt post- och paketombud (*Instabox, Budbee, PostNord, ATG, Svenska Spel*).
+### 🏪 3. Butiksinformation & Butikserbjudanden (Store & Offers API)
+- **Sensor – Favoritbutik**: `Coop Butik` visar namnet på din valda Coop-butik (antingen manuellt angivet reskontranummer, din sparade favoritbutik eller närmaste butik baserat på Home Assistants position).
+- **Sensor – Butikserbjudanden**: `Coop Butikserbjudanden` visar antal aktiva kampanjer i vald butik samt exponerar strukturerade erbjudanden i attributen `deals`, `offers`, `active_offers` och `personal_offers`.
 - **Åtgärder med svarsdata**:
-  - `ha_coop_sverige.get_store_info`: Hämta full butiksinformation för valfri Coop-butik baserat på reskontranummer.
+  - `ha_coop_sverige.get_store_info`: Hämta full butiksinformation, ordinarie och avvikande öppettider (helgdagar) samt serviceutbud för valfri Coop-butik baserat på reskontranummer (eller din favoritbutik).
   - `ha_coop_sverige.get_store_offers`: Hämta alla aktuella kampanjer, varugrupper och extrapriser för vald butik.
 
 ---
 
-### 💳 4. Coop Bonus & Medlemspoäng (Loyalty API)
-Spåra ditt medlemskap och dina intjänade poäng i realtid:
-- **Total Bonus (kr / poäng)** – Intjänat totalt saldo.
-- **Månadsbonus (kr / poäng)** – Bonus intjänad under innevarande månad.
-- **Medlemspriser (kr / poäng)** – Hur mycket du sparat genom medlemspriser.
-- **Extrabonus (kr / poäng)** – Tilläggsbonusar och kampanjbelöningar.
-- **Nästa nivå (kr)** – Hur mycket du har kvar att handla för till nästa bonusnivå.
+### 💳 4. Coop Bonus, Medlemspoäng & Köphistorik (Loyalty API)
+Spåra ditt medlemskap och dina intjänade poäng/kronor:
+- **Totalt sparat (12 mån)** (`kr`) – Totalt intjänat/sparat belopp.
+- **Intjänad bonus (12 mån)** (`kr`) – Bonus intjänad under perioden.
+- **Medlemsrabatter (12 mån)** (`kr`) – Hur mycket du sparat genom medlemspriser.
+- **Extrabonus (12 mån)** (`kr`) – Tilläggsbonusar och kampanjbelöningar.
+- **Nästa nivå (kr)** – Hur mycket du har kvar att handla för till nästa bonusnivå (med bonusstege i attribut).
 - **Senaste inloggning** & **Medlems-ID**.
+- **Poängsensorer** *(avstängda som standard, kan aktiveras i Home Assistant)*: `Total Bonus (poäng)`, `Månadsbonus (poäng)`, `Medlemspriser (poäng)` och `Extrabonus (poäng)`.
+- **Åtgärd med svarsdata**: `ha_coop_sverige.get_purchase_history` hämtar månatlig sammanställning över poänggrundande köp och transaktioner.
+
+---
+
+### 🍳 5. Receptsökning (Recipe Search API)
+- **Åtgärd med svarsdata**: `ha_coop_sverige.search_recipes` söker efter recept hos Coop med valfri söktext och kategorifilter.
 
 ---
 
@@ -87,161 +91,99 @@ Spåra ditt medlemskap och dina intjänade poäng i realtid:
 4. Ladda om sidan eller klicka runt för att trigga ett anrop (t.ex. mot `coop.se/api/spa/token`).
 5. Klicka på ett anrop och titta under fliken **Cookies** eller rubriken **Request Headers** -> `Cookie`.
 6. Kopiera värdet för kakan **`.AspNetCore.Cookies`** (en lång textsträng).
-(Valfritt) Om du vill aktivera kvittohämtning och PDF-nedladdningar via 'api.betala.coop.se', kopiera även Bearer-tokenet från nätverksanrop mot Betala-API:et. (Görs lättast via mitmweb --mode wireguard anslut en enhet som har coop-appen och gå in under scan & pay och Tidigare Köp)
 
 ### Steg 2: Lägg till i Home Assistant
 1. Gå till **Inställningar → Enheter och tjänster → Lägg till integration**.
 2. Sök efter **Coop Sverige**.
-3. Klistra in din `.AspNetCore.Cookies`-cookie i fältet och spara.
-4. Dina sensorer och inköpslistor läggs automatiskt till!
-
+3. Klistra in din `.AspNetCore.Cookies`-cookie i fältet.
+4. *(Valfritt)* Ange ett specifikt **butiksnummer (reskontranummer)** och önskat **uppdateringsintervall** (10–120 minuter, standard 30 minuter), och spara.
+5. Dina sensorer och inköpslistor läggs automatiskt till!
 
 ---
+
 ## 📊 Dashboard-exempel (Lovelace)
 
-### 1. Markdown-kort för automatiska kvitton med PDF-länkar
-Lägg till ett Markdown-kort i din dashboard för att automatiskt lista dina senaste köp från kvittosensorn:
+### 1. Inköpslista (Anpassat kort)
+Standardkort för att enkelt lägga till, bocka av och hantera varor på din Coop-inköpslista:
 ```yaml
-type: markdown
-title: "🧾 Senaste Coop-kvitton"
-content: >
-  {% set receipts = state_attr('sensor.coop_sverige_kvitton', 'receipts') %}
-  {% if receipts and receipts | length > 0 %}
-    Här är dina senaste inköp:
-    
-    | Datum | Butik | Belopp | Kvitto |
-    | :--- | :--- | :---: | :---: |
-    {% for r in receipts[:10] %}
-    | {{ r.purchased_at[:10] }} | {{ r.purchase_place }} | **{{ r.purchase_amount }} kr** | [Visa PDF](/local/coop_receipts/kvitto_{{ r.receipt_id }}.pdf) |
-    {% endfor %}
-  {% else %}
-    Inga kvitton hittades eller så synkroniseras de just nu.
-  {% endif %}
-  ```
-  
-  ### 2. Inköpslista
-  Standardkort för att enkelt lägga till, bocka av och hantera varor på din Coop-inköpslista:
-  ```yaml
-  type: custom:coop-shopping-list-card
-  ```
-  Obs! Funkar endast om du lägger till '/ha_coop_sverige_static/coop.js' under Resurser i UI-redigeringsläget
-  
-  ### 3. Aktiva Medlemserbjudanden & Rabattkuponger
-  Visar dina personliga rabatter och kuponger i en överskådlig Markdown-lista med tillhörande rabatt och giltighet:
-  ```yaml
-    type: custom:auto-entities
-    card:
-      type: grid
-      columns: 2
-      square: false
-    card_param: cards
-    filter:
-      template: |
-        {% set offers = state_attr('sensor.coop_sverige_aktiva_personliga_erbjudanden', 'active_offers') or [] %}
-        {% set ns = namespace(cards=[]) %}
-        {% for item in offers %}
-          {% set offer = item.get('offer', {}) %}
-          {% set title = (offer.get('heading') or offer.get('name') or 'Personligt erbjudande') | trim %}
-          {% set desc_header = offer.get('descriptionHeader', '') | trim %}
-          {% set description = offer.get('descriptionBody', '') | trim %}
-          {% set discount = offer.get('discount', '') | trim %}
-          {% set term = offer.get('discountTerm', '') | trim %}
-          {% set limitation = offer.get('footerLimitationText', '') | trim %}
-          {% set footer_valid = offer.get('footerValidityEndDate', '') | trim %}
-          {% set deal_type = offer.get('dealScoringType', '') %}
-          {% set raw_img = offer.get('imageUrl') %}
-          {% set render_img = raw_img.replace('http://', 'https://').replace('/upload/', '/upload/w_200,h_200,c_fit/').replace('.tiff', '.webp').replace('.tif', '.webp') if raw_img else '' %}
-          
-          {% set card_content = "<div style='text-align: center; padding: 4px;'>" %}
-          {% if deal_type %}
-            {% set card_content = card_content ~ "<div style='text-align: right; margin-bottom: -15px;'><span style='background-color: #72b01d; color: #fff; font-size: 0.6em; font-weight: bold; padding: 2px 6px; border-radius: 8px; text-transform: uppercase;'>" ~ deal_type ~ "</span></div>" %}
-          {% endif %}
-          {% if render_img %}
-            {% set card_content = card_content ~ "<img src='" ~ render_img ~ "' style='max-width: 110px; height: 110px; object-fit: contain; margin: 4px auto; display: block;' />" %}
-          {% endif %}
-          {% set card_content = card_content ~ "<h3 style='margin: 6px 0 2px 0; font-size: 1.05em;'>" ~ title ~ "</h3>" %}
-          {% if description %}
-            {% set card_content = card_content ~ "<p style='font-size: 0.8em; opacity: 0.8; margin: 0 0 6px 0;'><b>" ~ desc_header ~ "</b>. " ~ description ~ "</p>" %}
-          {% endif %}
-          {% if discount %}
-            {% set card_content = card_content ~ "<div style='background-color: #ffe600; color: #000; font-weight: bold; padding: 3px 8px; border-radius: 4px; display: inline-block; font-size: 0.85em; margin: 4px 0;'>" ~ discount ~ (" " ~ term if term else "") ~ "</div>" %}
-          {% endif %}
-          {% if limitation %}
-            {% set card_content = card_content ~ "<p style='font-size: 0.7em; color: #d9381e; margin: 4px 0 2px 0;'>Erbj. " ~ limitation ~ "</p>" %}
-          {% endif %}
-          {% if footer_valid %}
-            {% set card_content = card_content ~ "<p style='font-size: 0.7em; opacity: 0.6; margin: 2px 0 0 0;'>" ~ footer_valid ~ "</p>" %}
-          {% endif %}
-          {% set card_content = card_content ~ "</div>" %}
-          
-          {% set ns.cards = ns.cards + [{"type": "markdown", "content": card_content}] %}
-        {% endfor %}
-        {{ ns.cards | tojson }}
-  ```
+type: custom:coop-shopping-list-card
+```
+*Obs! Lägg till `/ha_coop_sverige_static/coop.js` som JavaScript-modul under **Inställningar → Dashboards → Resurser** i Home Assistant.*
 
-  ### 4. Bonusmätare & Medlemsstatus (Entities Card)
-  En ren entitetsöversikt över din intjänade bonus, sparde medlemspriser och framsteg mot nästa bonusnivå:
-  ```yaml
-  type: entities
-  title: "💳 Coop Medlemskap & Bonus"
-  entities:
-    - entity: sensor.coop_total_bonus
-      name: "Total Intjänad Bonus"
-    - entity: sensor.coop_manadsbonus
-      name: "Månadsbonus"
-    - entity: sensor.coop_medlemspriser_sparat
-      name: "Sparat via Medlemspriser"
-    - entity: sensor.coop_kvar_till_nasta_bonusniva
-      name: "Kvar till nästa nivå"
-    - entity: sensor.coop_dagar_kvar_pa_bonusmanad
-      name: "Dagar kvar denna månad"
-  ```
-  
-  ### 5. Favoritbutik, Öppettider & Helgdagshändelser
-  Visar din valda favoritbutiks ordinarie tider samt varnar om det finns avvikande öppettider inför helgdagar:
-  ```yaml
-    type: markdown
-    title: "🏪 Favoritbutik & Öppettider"
-    content: >
-      {% set store = state_attr('sensor.coop_favoritbutik', 'primary_store_info') %}
-      {% set warnings = state_attr('sensor.coop_favoritbutik', 'upcoming_holiday_warnings') %}
-      
-      **{{ store.name if store else 'Din Coop-butik' }}**
-      
-      {% if warnings and warnings | length > 0 %}
-        ⚠️ **Avvikande öppettider på gång:**
-        {% for w in warnings %}
-        * **{{ w.date }}**: {{ w.description }} ({{ w.openingHours }})
-        {% endfor %}
-      {% else %}
-        ✅ Inga avvikande öppettider rapporterade den närmsta tiden.
+### 2. Aktiva Medlemserbjudanden & Rabattkuponger
+Visar dina personliga rabatter och kuponger i en överskådlig grid-lista med hjälp av `auto-entities`:
+```yaml
+type: custom:auto-entities
+card:
+  type: grid
+  columns: 2
+  square: false
+card_param: cards
+filter:
+  template: |
+    {% set offers = state_attr('sensor.coop_sverige_aktiva_personliga_erbjudanden', 'active_offers') or [] %}
+    {% set ns = namespace(cards=[]) %}
+    {% for item in offers %}
+      {% set offer = item.get('offer', {}) %}
+      {% set title = (offer.get('heading') or offer.get('name') or 'Personligt erbjudande') | trim %}
+      {% set desc_header = offer.get('descriptionHeader', '') | trim %}
+      {% set description = offer.get('descriptionBody', '') | trim %}
+      {% set discount = offer.get('discount', '') | trim %}
+      {% set term = offer.get('discountTerm', '') | trim %}
+      {% set limitation = offer.get('footerLimitationText', '') | trim %}
+      {% set footer_valid = offer.get('footerValidityEndDate', '') | trim %}
+      {% set deal_type = offer.get('dealScoringType', '') %}
+      {% set raw_img = offer.get('imageUrl') %}
+      {% set render_img = raw_img.replace('http://', 'https://').replace('/upload/', '/upload/w_200,h_200,c_fit/').replace('.tiff', '.webp').replace('.tif', '.webp') if raw_img else '' %}
+
+      {% set card_content = "<div style='text-align: center; padding: 4px;'>" %}
+      {% if deal_type %}
+        {% set card_content = card_content ~ "<div style='text-align: right; margin-bottom: -15px;'><span style='background-color: #72b01d; color: #fff; font-size: 0.6em; font-weight: bold; padding: 2px 6px; border-radius: 8px; text-transform: uppercase;'>" ~ deal_type ~ "</span></div>" %}
       {% endif %}
-  ```
+      {% if render_img %}
+        {% set card_content = card_content ~ "<img src='" ~ render_img ~ "' style='max-width: 110px; height: 110px; object-fit: contain; margin: 4px auto; display: block;' />" %}
+      {% endif %}
+      {% set card_content = card_content ~ "<h3 style='margin: 6px 0 2px 0; font-size: 1.05em;'>" ~ title ~ "</h3>" %}
+      {% if description %}
+        {% set card_content = card_content ~ "<p style='font-size: 0.8em; opacity: 0.8; margin: 0 0 6px 0;'><b>" ~ desc_header ~ "</b>. " ~ description ~ "</p>" %}
+      {% endif %}
+      {% if discount %}
+        {% set card_content = card_content ~ "<div style='background-color: #ffe600; color: #000; font-weight: bold; padding: 3px 8px; border-radius: 4px; display: inline-block; font-size: 0.85em; margin: 4px 0;'>" ~ discount ~ (" " ~ term if term else "") ~ "</div>" %}
+      {% endif %}
+      {% if limitation %}
+        {% set card_content = card_content ~ "<p style='font-size: 0.7em; color: #d9381e; margin: 4px 0 2px 0;'>Erbj. " ~ limitation ~ "</p>" %}
+      {% endif %}
+      {% if footer_valid %}
+        {% set card_content = card_content ~ "<p style='font-size: 0.7em; opacity: 0.6; margin: 2px 0 0 0;'>" ~ footer_valid ~ "</p>" %}
+      {% endif %}
+      {% set card_content = card_content ~ "</div>" %}
+
+      {% set ns.cards = ns.cards + [{"type": "markdown", "content": card_content}] %}
+    {% endfor %}
+    {{ ns.cards | tojson }}
+```
+
+### 3. Bonusmätare & Medlemsstatus (Entities Card)
+En ren entitetsöversikt över din intjänade bonus, sparade medlemsrabatter och framsteg mot nästa bonusnivå (justera entitets-ID efter dina faktiska entitetsnamn):
+```yaml
+type: entities
+title: "💳 Coop Medlemskap & Bonus"
+entities:
+  - entity: sensor.totalt_sparat_12_man
+    name: "Totalt sparat (12 mån)"
+  - entity: sensor.intjanad_bonus_12_man
+    name: "Intjänad bonus (12 mån)"
+  - entity: sensor.medlemsrabatter_12_man
+    name: "Medlemsrabatter (12 mån)"
+  - entity: sensor.extrabonus_12_man
+    name: "Extrabonus (12 mån)"
+  - entity: sensor.nasta_niva_kr
+    name: "Kvar till nästa nivå"
+```
 
 ---
 
 ## 🛠️ Tjänster / Åtgärder (Actions)
-
-### Kvitton
-
-#### `ha_coop_sverige.get_receipts`
-Hämtar en lista över genomförda köp inom ett angivet datumintervall.
-```yaml
-action: ha_coop_sverige.get_receipts
-data:
-  from_date: "2026-01-01"
-  to_date: "2026-10-24"
-  per_page: 20
-response_variable: kvitton
-```
-
-#### `ha_coop_sverige.download_receipt_pdf`
-Laddar ner det formella PDF-kvittot för ett specifikt kvitto-ID och sparar det under '/config/www/coop_receipts/'.
-```yaml
-action: ha_coop_sverige.download_receipt_pdf
-data:
-  receipt_id: "413c38f8-7441-41fc-bf71-db84f0bbd502"
-```
 
 ### Inköpslistor
 
@@ -265,6 +207,14 @@ data:
   is_checked: true
 ```
 
+#### `ha_coop_sverige.delete_item`
+Tar bort en specifik vara från inköpslistan.
+```yaml
+action: ha_coop_sverige.delete_item
+data:
+  product_id: "123456"
+```
+
 #### `ha_coop_sverige.clear_completed`
 Tar bort alla avbockade varor från listan.
 ```yaml
@@ -279,10 +229,25 @@ data:
   name: "Tacos på Fredag"
 ```
 
+#### `ha_coop_sverige.delete_shopping_list`
+Tar bort en befintlig inköpslista.
+```yaml
+action: ha_coop_sverige.delete_shopping_list
+data:
+  list_id: "din-list-id"
+```
+
+#### `ha_coop_sverige.get_shopping_lists`
+Hämtar alla dina inköpslistor och deras innehåll.
+```yaml
+action: ha_coop_sverige.get_shopping_lists
+response_variable: listor
+```
+
 ### Recept
 
 #### `ha_coop_sverige.search_recipes`
-Söker efter recept på pannkakor.
+Söker efter recept hos Coop.
 ```yaml
 action: ha_coop_sverige.search_recipes
 data:
@@ -355,26 +320,7 @@ response_variable: kuponger
 
 ## 💡 Automations-exempel
 
-### 1. Få notis när det är avvikande öppettider i butiken
-```yaml
-alias: "Varna för helgöppettider på Coop"
-trigger:
-  - platform: time
-    at: "09:00:00"
-condition:
-  - condition: template
-    value_template: >
-      {{ state_attr('sensor.coop_favoritbutik', 'upcoming_holiday_warnings') | length > 0 }}
-action:
-  - action: notify.notify
-    data:
-      title: "Coop: Ändrade öppettider på gång"
-      message: >
-        Tänk på att Coop har avvikande tider snart: 
-        {{ state_attr('sensor.coop_favoritbutik', 'upcoming_holiday_warnings')[0].description }}
-```
-
-### 2. Lägg till receptingredienser på inköpslistan med en knapp
+### Lägg till receptingredienser på inköpslistan med en knapp
 ```yaml
 alias: "Lägg till ingredienser för Pannkakor"
 trigger:
@@ -397,26 +343,16 @@ action:
       quantity: "1"
       unit: "kg"
 ```
-### 3. Ladda ner PDF-kvitto automatiskt när ett nytt köp görs
-```yaml
-alias: "Spara kvitto-PDF automatiskt"
-trigger:
-  - platform: state
-    entity_id: sensor.coop_sverige_kvitton
-action:
-  - action: ha_coop_sverige.download_receipt_pdf
-    data:
-      receipt_id: "{{ state_attr('sensor.coop_sverige_kvitton', 'receipts')[0].receipt_id }}"
-```
+
 ---
 
 ## 📡 API-Översikt
-Integrationen ansluter mot Coops officiella API-tjänster:
+Integrationen ansluter mot Coops API-tjänster:
 - **Autentisering**: `https://www.coop.se/api/spa/token` (Bearer JWT via sessionscookie).
 - **Inköpslistor**: `https://proxy.api.coop.se/digital/shoppinglist` (`api-version=v2`).
-- **Kvitton**: `https://api.betala.coop.se/kvitto/rest/receipts/v1` (`api-version=v1`).
 - **Personliga rabatter**: `https://external.api.coop.se/digital/personaloffers/offers` (`api-version=v2`).
 - **Butiker & Öppettider**: `https://proxy.api.coop.se/external/store/stores/{id}` (`api-version=v3`).
 - **Favoritbutiker**: `https://proxy.api.coop.se/external/store/favorite-stores/me` (`api-version=v1`).
 - **Erbjudanden & Kampanjer**: `https://external.api.coop.se/dke/offers/sorting-groups/{store_id}` (`api-version=v3`).
-- **Bonus & Poäng**: `https://external.api.coop.se/loyalty/account/points/...` (`api-version=v3/v4`).
+- **Bonus, Poäng & Köphistorik**: `https://external.api.coop.se/loyalty/account/points/...` (`api-version=v3/v4`).
+- **Recept**: `https://external.api.coop.se/personalization/search/recipes` (`api-version=v1`).

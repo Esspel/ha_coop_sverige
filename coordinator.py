@@ -23,14 +23,6 @@ _LOGGER = logging.getLogger(__name__)
 class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """DataUpdateCoordinator for Coop Sverige."""
 
-    async def _async_save_refresh_token(self, new_token: str) -> None:
-        """Save rotated Betala refresh token to config entry data."""
-        if not self.config_entry:
-            return
-        new_data = {**self.config_entry.data, "betala_refresh_token": new_token}
-        self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
-        _LOGGER.info("Coop Betala refresh token automatically rotated and saved to config entry.")
-
     def __init__(
         self,
         hass: HomeAssistant,
@@ -210,20 +202,6 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as e:  # noqa: BLE001
             _LOGGER.warning("Failed to fetch stores: %s", e)
 
-        # 5. Fetch receipts
-        receipts_data: dict[str, Any] = {}
-        try:
-            receipts_data = await self.api_client.get_receipts(per_page=15)
-        except Exception as e:  # noqa: BLE001
-            _LOGGER.warning("Failed to fetch receipts: %s", e)
-
-        receipts_list = (
-            receipts_data.get("data", []) if isinstance(receipts_data, dict) else []
-        )
-        total_receipts = (
-            receipts_data.get("total", 0) if isinstance(receipts_data, dict) else 0
-        )
-
         # Robust hantering av svarstyper
         yearly = yearly if isinstance(yearly, dict) else {}
         balance = balance if isinstance(balance, dict) else {}
@@ -341,8 +319,6 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "favorite_stores": favorite_stores,
             "primary_store_info": primary_store_info,
             "primary_store_offers": primary_store_offers,
-            "receipts": receipts_list,
-            "total_receipts": total_receipts,
             **bonus_info,
         }
 

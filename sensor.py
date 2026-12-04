@@ -283,7 +283,6 @@ async def async_setup_entry(
         CoopFavoriteStoreSensor(coordinator, entry.entry_id),
         CoopStoreDealsSensor(coordinator, entry.entry_id),
         CoopShoppingListsSummarySensor(coordinator, entry.entry_id),
-        CoopReceiptsSensor(coordinator, entry.entry_id),
     ]
 
     async_add_entities(sensors)
@@ -533,43 +532,3 @@ class CoopShoppingListsSummarySensor(CoopBaseSensor):
                 shopping_lists.get("shoppingLists") or shopping_lists.get("lists") or []
             )
         return len(shopping_lists) if isinstance(shopping_lists, list) else 0
-
-
-class CoopReceiptsSensor(CoordinatorEntity[CoopCoordinator], SensorEntity):
-    """Representation of Coop receipts sensor."""
-
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator: CoopCoordinator, entry_id: str) -> None:
-        """Initialize the receipts sensor."""
-        super().__init__(coordinator)
-        self._entry_id = entry_id
-        self._attr_unique_id = f"{entry_id}_receipts"
-        self._attr_name = "Kvitton"
-        self._attr_icon = "mdi:receipt"
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Return device information."""
-        member_id = (
-            self.coordinator.data.get("member_id") if self.coordinator.data else None
-        )
-        name = f"Coop Sverige ({member_id})" if member_id else "Coop Sverige"
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._entry_id)},
-            name=name,
-            manufacturer="Coop Sverige Unofficial",
-            model="Unofficial",
-        )
-
-    @property
-    def native_value(self) -> int:
-        """Return total receipts count."""
-        return self.coordinator.data.get("total_receipts", 0)
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Return receipt history list as attribute."""
-        return {
-            "receipts": self.coordinator.data.get("receipts", []),
-        }
