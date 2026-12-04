@@ -55,29 +55,42 @@ class CoopRecipeSearchCard extends HTMLElement {
         'search_recipes',
         { query: query }
       );
-      // search_recipes is registered without response support in some versions;
-      // fall back to a state query of the sensor attributes if response is undefined.
-      let result = response && response.getResponse ? response.getResponse() : response;
-      if (!result || !result.result) {
-        // Fallback: read latest data via hass states is not available here;
-        // report service was called.
-        results.innerHTML = '<div class="recipe-item">Sökning startad</div>';
+      // HA ≥ 2024.7 returns the response object directly; older versions
+      // may wrap it in a ServiceCallResponse with .getResponse().
+      let data = response;
+      if (data && typeof data.getResponse === 'function') {
+        data = data.getResponse();
+      }
+      if (!data || data.success === false) {
+        results.innerHTML = `<div class="recipe-item">${data && data.error ? 'Sökning misslyckades: ' + data.error : 'Sökning startad – vänta och försök igen'}</div>`;
         return;
       }
-      const data = result.result;
-      const items = (data && data.results) ? data.results : [];
-      if (!Array.isArray(items) || items.length === 0) {
+      // handle_search_recipes returns {"success": true, "results": <api response>}
+      // The Coop API returns an object; extract the items array from it.
+      const apiResult = data.results || data;
+      let items = [];
+      if (Array.isArray(apiResult)) {
+        items = apiResult;
+      } else if (apiResult && Array.isArray(apiResult.results)) {
+        items = apiResult.results;
+      } else if (apiResult && Array.isArray(apiResult.items)) {
+        items = apiResult.items;
+      } else if (apiResult && Array.isArray(apiResult.hits)) {
+        items = apiResult.hits;
+      }
+      if (items.length === 0) {
         results.innerHTML = '<div class="recipe-item">Inga recept hittades</div>';
         return;
       }
       results.innerHTML = items
+        .slice(0, 20)
         .map(
           (r) =>
-            `<div class="recipe-item"><b>${r.title || r.name || 'Recept'}</b>${r.description ? '<br>' + r.description : ''}</div>`
+            `<div class="recipe-item"><b>${r.title || r.name || 'Recept'}</b>${r.description ? '<br><small>' + r.description + '</small>' : ''}</div>`
         )
         .join('');
     } catch (err) {
-      results.textContent = 'Sökning misslyckades: ' + err;
+      results.textContent = 'Sökning misslyckades: ' + (err.message || err);
     }
   }
 
