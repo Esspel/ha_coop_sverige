@@ -339,6 +339,7 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
             "id": self._list_id,
             "shopping_list_id": self._list_id,
             "list_id": self._list_id,
+            "integration": "ha_coop_sverige",
         }
         try:
             items = []

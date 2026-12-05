@@ -130,9 +130,11 @@ class CoopShoppingListCard extends HTMLElement {
     return entities.filter((e) => {
       if (!e || e.state === 'unavailable' || e.state === 'unknown') return false;
       const attrs = e.attributes || {};
+      // Check for integration attribute first (most reliable)
+      if (attrs.integration === 'ha_coop_sverige') return true;
+      // Check for shopping list ID attributes
       if (attrs.shopping_list_id || attrs.list_id || attrs.id) return true;
       if (e.entity_id.includes('coop')) return true;
-      if (attrs.integration === 'ha_coop_sverige') return true;
       // Also check friendly name
       const fn = (attrs.friendly_name || '').toLowerCase();
       if (fn.includes('coop') || fn.includes('inköpslista') || fn.includes('shopping')) return true;
