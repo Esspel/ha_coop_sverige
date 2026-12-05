@@ -47,7 +47,7 @@ async def async_setup_entry(
             translation_key="bonus_earned_last_12_months",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
-            state_class=SensorStateClass.TOTAL_INCREASING,
+            state_class=SensorStateClass.TOTAL,
         ),
         CoopBonusPointsSensor(
             coordinator=coordinator,
@@ -78,14 +78,14 @@ async def async_setup_entry(
             translation_key="member_price_savings_last_12_months",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
-            state_class=SensorStateClass.TOTAL_INCREASING,
+            state_class=SensorStateClass.TOTAL,
         ),
         CoopTotalSavingsSensor(
             coordinator=coordinator,
             translation_key="total_savings_last_12_months",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
-            state_class=SensorStateClass.TOTAL_INCREASING,
+            state_class=SensorStateClass.TOTAL,
         ),
         CoopShoppingListsSensor(
             coordinator=coordinator,

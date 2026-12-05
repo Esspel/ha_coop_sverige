@@ -307,9 +307,9 @@ search_recipes:
       required: false
       selector:
         list:
-          items:
-            selector:
-              text: {}
+          fields:
+            - selector:
+                text: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt vid flera konton).
