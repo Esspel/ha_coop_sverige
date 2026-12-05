@@ -305,6 +305,10 @@ search_recipes:
       name: Kategorier
       description: Filtrera sökningen efter receptkategorier.
       required: false
+      fields:
+        - name: category
+          selector:
+            text: {}
       selector:
         list:
           selector:
