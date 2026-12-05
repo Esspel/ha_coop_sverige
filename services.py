@@ -497,7 +497,29 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             result = await coordinator.api_client.search_recipes(
                 query=query, categories=categories
             )
-            return {"success": True, "results": result}
+            # Convert RecipeSearchResult dataclass to JSON-serializable dict
+            return {
+                "success": True,
+                "results": {
+                    "total": result.total,
+                    "categories": result.categories,
+                    "items": [
+                        {
+                            "id": item.id,
+                            "external_id": item.external_id,
+                            "name": item.name,
+                            "description": item.description,
+                            "url": item.url,
+                            "image": item.image,
+                            "rating": item.rating,
+                            "cooking_time": item.cooking_time,
+                            "servings": item.servings,
+                            "categories": item.categories,
+                        }
+                        for item in result.items
+                    ],
+                },
+            }
         except Exception as err:
             _LOGGER.error("Failed to search recipes: %s", err)
             raise HomeAssistantError(f"Failed to search recipes: {err}") from err

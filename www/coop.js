@@ -307,10 +307,25 @@ class CoopShoppingListCard extends HTMLElement {
     return active.concat(inactive);
   }
 
+  _getStoreOffers() {
+    const storeOffersSensor = Object.values(this._hass.states).find(
+      (e) => e.attributes && Array.isArray(e.attributes.deals)
+    );
+    if (!storeOffersSensor) return [];
+    return storeOffersSensor.attributes.deals || [];
+  }
+
+  _getAllOffers() {
+    const personal = this._getPersonalOffers();
+    const store = this._getStoreOffers();
+    // Tag store offers with a type for identification
+    return [...personal.map(o => ({...o, _offerType: 'personal'})), ...store.map(o => ({...o, _offerType: 'store'}))];
+  }
+
   _updateOffersDropdown() {
     const select = this.querySelector('#offer-select');
     if (!select) return;
-    const offers = this._getPersonalOffers();
+    const offers = this._getAllOffers();
     if (!offers.length) {
       select.innerHTML = '<option value="">Inga erbjudanden</option>';
       return;
@@ -318,11 +333,19 @@ class CoopShoppingListCard extends HTMLElement {
     const currentVal = this._currentOfferIdentifier || '';
     select.innerHTML = offers
       .map((o, idx) => {
-        const name = o.name || (o.offer && o.offer.name) || 'Erbjudande';
-        const identifier = o.identifier || (o.offer && o.offer.identifier) || idx;
-        const status = o.status || (o.offer && o.offer.status);
-        const tag = status === '4' ? ' (ej aktiverat)' : '';
-        return `<option value="${identifier}" ${String(identifier) === String(currentVal) ? 'selected' : ''}>${name}${tag}</option>`;
+        const isStore = o._offerType === 'store';
+        const name = isStore
+          ? (o.name || o.productName || 'Butiks erbjudande')
+          : (o.name || (o.offer && o.offer.name) || o.title || 'Personligt erbjudande');
+        const identifier = isStore
+          ? (o.id || o.productId || o.identifier || `store-${idx}`)
+          : (o.identifier || (o.offer && o.offer.identifier) || o.id || idx);
+        const status = isStore ? 'active' : (o.status || (o.offer && o.offer.status));
+        const tag = isStore
+          ? ''
+          : (status === '4' ? ' (ej aktiverat)' : '');
+        const typeTag = isStore ? ' [Butik]' : ' [Personligt]';
+        return `<option value="${identifier}" data-type="${o._offerType}" ${String(identifier) === String(currentVal) ? 'selected' : ''}>${name}${tag}${typeTag}</option>`;
       })
       .join('');
   }
@@ -331,15 +354,26 @@ class CoopShoppingListCard extends HTMLElement {
     const select = this.querySelector('#offer-select');
     if (!select || !select.value) return;
     const offerId = select.value;
+    const offerType = select.selectedOptions[0]?.dataset?.type || 'personal';
     const listEntity = this._hass.states[this.currentListEntityId];
     const listId = listEntity ? (listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name) : null;
 
-    const payload = {
-      offer_identifier: String(offerId),
-    };
-    if (listId) payload.list_id = String(listId);
+    if (offerType === 'store') {
+      // Store offers need to be activated first
+      await this._hass.callService('ha_coop_sverige', 'activate_offer', { offer_identifier: String(offerId) });
+      // Then add to shopping list
+      if (listId) {
+        await this._hass.callService('ha_coop_sverige', 'add_offer_to_shopping_list', { offer_identifier: String(offerId), list_id: String(listId) });
+      }
+    } else {
+      // Personal offers
+      const payload = {
+        offer_identifier: String(offerId),
+      };
+      if (listId) payload.list_id = String(listId);
 
-    await this._hass.callService('ha_coop_sverige', 'add_offer_to_shopping_list', payload);
+      await this._hass.callService('ha_coop_sverige', 'add_offer_to_shopping_list', payload);
+    }
   }
 
   async _toggleItem(item) {

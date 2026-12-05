@@ -144,8 +144,7 @@ class CoopBonusSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        return bonus_info.get("bonus_earned_last_12_months")
+        return self.coordinator.data.get("bonus_earned_last_12_months")
 
 
 class CoopBonusPointsSensor(CoordinatorEntity, SensorEntity):
@@ -183,8 +182,7 @@ class CoopBonusPointsSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        return bonus_info.get("points_earned_last_12_months")
+        return self.coordinator.data.get("points_earned_last_12_months")
 
 
 class CoopBonusLevelSensor(CoordinatorEntity, SensorEntity):
@@ -220,8 +218,7 @@ class CoopBonusLevelSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        current_level = bonus_info.get("current_bonus_level")
+        current_level = self.coordinator.data.get("current_bonus_level")
         if current_level:
             return current_level.get("label")
         return None
@@ -231,8 +228,7 @@ class CoopBonusLevelSensor(CoordinatorEntity, SensorEntity):
         """Return additional state attributes."""
         if not self.coordinator.data:
             return {}
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        current_level = bonus_info.get("current_bonus_level")
+        current_level = self.coordinator.data.get("current_bonus_level")
         if current_level:
             return {
                 "amount_required": current_level.get("amount_required"),
@@ -276,8 +272,7 @@ class CoopNextBonusLevelSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        next_level = bonus_info.get("next_bonus_level")
+        next_level = self.coordinator.data.get("next_bonus_level")
         if next_level:
             return next_level.get("label")
         return None
@@ -287,8 +282,7 @@ class CoopNextBonusLevelSensor(CoordinatorEntity, SensorEntity):
         """Return additional state attributes."""
         if not self.coordinator.data:
             return {}
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        next_level = bonus_info.get("next_bonus_level")
+        next_level = self.coordinator.data.get("next_bonus_level")
         if next_level:
             return {
                 "amount_required": next_level.get("amount_required"),
@@ -336,8 +330,7 @@ class CoopProgressToNextLevelSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        next_level = bonus_info.get("next_bonus_level")
+        next_level = self.coordinator.data.get("next_bonus_level")
         if next_level:
             return next_level.get("percentage")
         return None
@@ -378,8 +371,7 @@ class CoopPointsExpiringSoonSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        return bonus_info.get("points_expiring_soon")
+        return self.coordinator.data.get("points_expiring_soon")
 
 
 class CoopMemberPriceSavingsSensor(CoordinatorEntity, SensorEntity):
@@ -421,8 +413,7 @@ class CoopMemberPriceSavingsSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        return bonus_info.get("member_price_savings_last_12_months")
+        return self.coordinator.data.get("member_price_savings_last_12_months")
 
 
 class CoopTotalSavingsSensor(CoordinatorEntity, SensorEntity):
@@ -464,8 +455,7 @@ class CoopTotalSavingsSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        bonus_info = self.coordinator.data.get("bonus_info") or {}
-        return bonus_info.get("total_savings_last_12_months")
+        return self.coordinator.data.get("total_savings_last_12_months")
 
 
 class CoopShoppingListsSensor(CoordinatorEntity, SensorEntity):
