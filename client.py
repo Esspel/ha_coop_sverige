@@ -4,26 +4,17 @@ import logging
 from typing import Any
 
 import aiohttp
-
 from coop_api import (
     CoopAsyncClient,
-    CoopAuthError,
-    CoopAPIError,
     LoyaltyBalance,
     LoyaltySummary,
     LoyaltyTimeline,
-    ShoppingList,
     PersonalOffer,
+    PurchaseHistory,
+    RecipeSearchResult,
+    ShoppingList,
     Store,
     StoreInfo,
-    RecipeSearchResult,
-    RecipeDetail,
-    PurchaseHistory,
-)
-
-from .const import (
-    CONF_SUB_KEY,
-    DEFAULT_SUB_KEY,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -204,5 +195,3 @@ class CoopAPIClient:
 
 
 # Re-export exceptions for backwards compatibility
-CoopAuthError = CoopAuthError
-CoopAPIError = CoopAPIError

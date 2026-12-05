@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 
+from coop_api.parsers import parse_store_deals as _parse_store_deals
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -16,7 +17,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import CoopCoordinator
-from coop_api.parsers import parse_store_deals as _parse_store_deals
 
 _LOGGER = logging.getLogger(__name__)
 

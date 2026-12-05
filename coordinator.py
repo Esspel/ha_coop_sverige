@@ -300,6 +300,50 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     except ValueError:
                         pass
 
+        # --- Add bonus_info fields expected by sensors ---
+        # bonus_earned_last_12_months (monetary from yearly summary)
+        bonus_info["bonus_earned_last_12_months"] = yearly.get("monetaryEarnings", 0)
+
+        # points_earned_last_12_months (sum of points from point_groupings)
+        bonus_info["points_earned_last_12_months"] = sum(
+            g.get("points", 0) for g in point_groupings if isinstance(g, dict)
+        )
+
+        # current_bonus_level (from active level in timeline)
+        current_level = None
+        if active_level:
+            current_level = {
+                "label": active_level.get("label"),
+                "amount_required": float(active_level.get("amountRequired", 0)),
+                "amount_remaining": float(active_level.get("amountRemaining", 0)),
+                "percentage": float(active_level.get("percentage", 0)),
+                "monetary_earnings": float(active_level.get("monetaryEarnings", 0)),
+            }
+        bonus_info["current_bonus_level"] = current_level
+
+        # next_bonus_level (next non-current level in timeline)
+        next_level = None
+        for lvl in levels:
+            if isinstance(lvl, dict) and not lvl.get("current"):
+                next_level = {
+                    "label": lvl.get("label"),
+                    "amount_required": float(lvl.get("amountRequired", 0)),
+                    "amount_remaining": float(lvl.get("amountRemaining", 0)),
+                    "percentage": float(lvl.get("percentage", 0)),
+                    "monetary_earnings": float(lvl.get("monetaryEarnings", 0)),
+                }
+                break
+        bonus_info["next_bonus_level"] = next_level
+
+        # points_expiring_soon (not available from API, default to 0)
+        bonus_info["points_expiring_soon"] = 0
+
+        # total_savings_last_12_months (same as bonus_earned_last_12_months)
+        bonus_info["total_savings_last_12_months"] = yearly.get("monetaryEarnings", 0)
+
+        # member_price_savings_last_12_months (same monetary value, interpreted as savings from member prices)
+        bonus_info["member_price_savings_last_12_months"] = yearly.get("monetaryEarnings", 0)
+
         # Räkna aktiva personliga erbjudanden
         active_offers = []
         inactive_offers = []
