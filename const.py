@@ -1,5 +1,6 @@
 """Constants for the Coop Sverige integration."""
 
+from coop_api.config import VALID_PLACEMENTS, VALID_UNITS
 
 DOMAIN = "ha_coop_sverige"
 
@@ -38,7 +39,6 @@ API_V4 = "v4"
 
 # Valid placement and unit values from Coop API
 # Imported from coop-api library
-# VALID_PLACEMENTS, VALID_UNITS are imported from coop_api.config
 
 # Services
 SERVICE_ADD_ITEM = "add_item"
