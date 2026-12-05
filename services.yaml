@@ -306,7 +306,8 @@ search_recipes:
       description: Filtrera sökningen efter receptkategorier.
       required: false
       fields:
-        - name: category
+        category:
+          name: Kategori
           selector:
             text: {}
       selector:
