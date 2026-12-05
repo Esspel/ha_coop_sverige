@@ -66,15 +66,15 @@ class CoopRecipeSearchCard extends HTMLElement {
         return;
       }
       // handle_search_recipes returns {"success": true, "results": <api response>}
-      // The Coop API returns an object; extract the items array from it.
+      // The Coop API returns RecipeSearchResult with items array
       const apiResult = data.results || data;
       let items = [];
       if (Array.isArray(apiResult)) {
         items = apiResult;
-      } else if (apiResult && Array.isArray(apiResult.results)) {
-        items = apiResult.results;
       } else if (apiResult && Array.isArray(apiResult.items)) {
         items = apiResult.items;
+      } else if (apiResult && Array.isArray(apiResult.results)) {
+        items = apiResult.results;
       } else if (apiResult && Array.isArray(apiResult.hits)) {
         items = apiResult.hits;
       }
@@ -86,7 +86,7 @@ class CoopRecipeSearchCard extends HTMLElement {
         .slice(0, 20)
         .map(
           (r) =>
-            `<div class="recipe-item"><b>${r.title || r.name || 'Recept'}</b>${r.description ? '<br><small>' + r.description + '</small>' : ''}</div>`
+            `<div class="recipe-item"><b>${r.name || r.title || 'Recept'}</b>${r.description ? '<br><small>' + r.description + '</small>' : ''}</div>`
         )
         .join('');
     } catch (err) {

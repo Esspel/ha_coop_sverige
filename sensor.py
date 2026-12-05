@@ -547,6 +547,42 @@ class CoopActiveOffersSensor(CoordinatorEntity, SensorEntity):
         offers = self.coordinator.data.get("active_personal_offers") or []
         return len(offers) if isinstance(offers, list) else 0
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return additional state attributes for frontend cards."""
+        if not self.coordinator.data:
+            return {}
+        active_offers = self.coordinator.data.get("active_personal_offers") or []
+        inactive_offers = self.coordinator.data.get("inactive_personal_offers") or []
+        personal_offers = self.coordinator.data.get("personal_offers") or []
+
+        # Normalize offers for frontend card compatibility
+        # Card expects: name, identifier, status (or nested under offer: offer.name, offer.identifier, offer.status)
+        def normalize_offers(offers_list):
+            normalized = []
+            for offer in offers_list:
+                if not isinstance(offer, dict):
+                    continue
+                # Raw API data may have: identifier, status, offer: {title, name, description, Display}
+                offer_data = offer.get("offer") or {}
+                normalized.append({
+                    "identifier": offer.get("identifier") or offer.get("id") or "",
+                    "status": offer.get("status"),
+                    "offer": {
+                        "name": offer_data.get("title") or offer_data.get("name") or "",
+                        "title": offer_data.get("title") or offer_data.get("name") or "",
+                        "description": offer_data.get("description") or offer_data.get("Display") or "",
+                        "identifier": offer_data.get("identifier") or offer.get("identifier") or offer.get("id") or "",
+                    }
+                })
+            return normalized
+
+        return {
+            "active_offers": normalize_offers(active_offers),
+            "inactive_offers": normalize_offers(inactive_offers),
+            "all_offers": normalize_offers(personal_offers),
+        }
+
 
 class CoopStoreOffersSensor(CoordinatorEntity, SensorEntity):
     """Sensor for store offers."""
@@ -589,7 +625,7 @@ class CoopStoreOffersSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return additional state attributes."""
+        """Return additional state attributes for frontend cards."""
         if not self.coordinator.data:
             return {}
         offers = self.coordinator.data.get("primary_store_offers")
