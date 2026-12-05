@@ -14,6 +14,8 @@ try:
 except ImportError:
     OPTIONAL_RESPONSE = None
 
+from coop_api.parsers import parse_store_deals as _parse_store_deals
+
 from .const import (
     DOMAIN,
     SERVICE_ACTIVATE_OFFER,
@@ -34,7 +36,6 @@ from .const import (
     VALID_UNITS,
 )
 from .coordinator import CoopCoordinator
-from coop_api.parsers import parse_store_deals as _parse_store_deals
 
 _LOGGER = logging.getLogger(__name__)
 
