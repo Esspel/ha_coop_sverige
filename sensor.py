@@ -557,24 +557,19 @@ class CoopActiveOffersSensor(CoordinatorEntity, SensorEntity):
         personal_offers = self.coordinator.data.get("personal_offers") or []
 
         # Normalize offers for frontend card compatibility
-        # Card expects: name, identifier, status (or nested under offer: offer.name, offer.identifier, offer.status)
+        # Include full offer data so custom cards can access all fields
+        # (heading, name, descriptionHeader, descriptionBody, discount, discountTerm,
+        #  footerLimitationText, footerValidityEndDate, dealScoringType, imageUrl, etc.)
         def normalize_offers(offers_list):
             normalized = []
             for offer in offers_list:
                 if not isinstance(offer, dict):
                     continue
-                # Raw API data may have: identifier, status, offer: {title, name, description, Display}
+                # Raw API data: identifier, status, offer: {title, name, description, Display, heading, descriptionHeader, descriptionBody, discount, discountTerm, footerLimitationText, footerValidityEndDate, dealScoringType, imageUrl, ...}
                 offer_data = offer.get("offer") or {}
-                normalized.append({
-                    "identifier": offer.get("identifier") or offer.get("id") or "",
-                    "status": offer.get("status"),
-                    "offer": {
-                        "name": offer_data.get("title") or offer_data.get("name") or "",
-                        "title": offer_data.get("title") or offer_data.get("name") or "",
-                        "description": offer_data.get("description") or offer_data.get("Display") or "",
-                        "identifier": offer_data.get("identifier") or offer.get("identifier") or offer.get("id") or "",
-                    }
-                })
+                # Pass through ALL offer data plus the top-level identifier/status
+                normalized_offer = {**offer_data, "identifier": offer.get("identifier") or offer.get("id") or offer_data.get("identifier") or "", "status": offer.get("status")}
+                normalized.append(normalized_offer)
             return normalized
 
         return {
