@@ -494,30 +494,43 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         categories = call.data.get("categories")
 
         try:
-            result = await coordinator.api_client.search_recipes(
+            # coordinator.api_client.search_recipes returns the raw API response dict
+            data = await coordinator.api_client.search_recipes(
                 query=query, categories=categories
             )
-            # Convert RecipeSearchResult dataclass to JSON-serializable dict
+            # Parse the raw response to extract results
+            results = data.get("results") or {}
+            items = []
+            for item_data in results.get("items") or []:
+                if isinstance(item_data, dict):
+                    items.append({
+                        "id": item_data.get("id"),
+                        "external_id": item_data.get("externalId"),
+                        "name": str(item_data.get("name") or ""),
+                        "description": str(item_data.get("preamble") or item_data.get("description") or item_data.get("alternative_title") or ""),
+                        "url": str(item_data.get("url") or ""),
+                        "image": str(item_data.get("image_url") or item_data.get("imageUrl") or ""),
+                        "rating": float(item_data["average_rating"]) if item_data.get("average_rating") is not None else None,
+                        "cooking_time": item_data.get("cooking_time"),
+                        "servings": item_data.get("yield_value"),
+                        "categories": item_data.get("categories") or [],
+                    })
+
+            # Extract categories from facets
+            categories_list = []
+            for facet in results.get("facets") or []:
+                for item in facet.get("values") or []:
+                    if isinstance(item, dict):
+                        name = item.get("name")
+                        if name and name not in categories_list:
+                            categories_list.append(name)
+
             return {
                 "success": True,
                 "results": {
-                    "total": result.total,
-                    "categories": result.categories,
-                    "items": [
-                        {
-                            "id": item.id,
-                            "external_id": item.external_id,
-                            "name": item.name,
-                            "description": item.description,
-                            "url": item.url,
-                            "image": item.image,
-                            "rating": item.rating,
-                            "cooking_time": item.cooking_time,
-                            "servings": item.servings,
-                            "categories": item.categories,
-                        }
-                        for item in result.items
-                    ],
+                    "total": results.get("count"),
+                    "categories": categories_list,
+                    "items": items,
                 },
             }
         except Exception as err:
