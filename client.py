@@ -1,5 +1,6 @@
 """API-client for Coop Sverige - thin wrapper around coop-api library."""
 
+import logging
 from typing import Any
 
 import aiohttp
