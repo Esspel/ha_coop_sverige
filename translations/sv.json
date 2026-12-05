@@ -34,41 +34,41 @@
   },
   "entity": {
     "sensor": {
-      "bonus_earned_last_12_months": {
-        "name": "Total bonus (kr)"
+      "intjanad_bonus_12_man": {
+        "name": "Intjänad bonus 12 mån (kr)"
       },
-      "bonus_points_earned_last_12_months": {
-        "name": "Total bonus (poäng)"
+      "intjanad_bonus_poang_12_man": {
+        "name": "Intjänad bonus poäng 12 mån"
       },
-      "monthly_bonus_kr": {
-        "name": "Månadsbonus (kr)"
-      },
-      "monthly_bonus_points": {
-        "name": "Månadsbonus (poäng)"
-      },
-      "member_price_savings_last_12_months": {
-        "name": "Medlemspriser (kr)"
-      },
-      "extra_bonus_kr": {
-        "name": "Extrabonus (kr)"
-      },
-      "extra_bonus_points": {
-        "name": "Extrabonus (poäng)"
-      },
-      "bonus_level": {
+      "bonus_niva": {
         "name": "Bonusnivå"
       },
-      "next_bonus_level": {
-        "name": "Nästa nivå"
+      "nasta_bonus_niva": {
+        "name": "Nästa bonusnivå"
       },
-      "progress_to_next_bonus_level": {
+      "framsteg_till_nasta_niva": {
         "name": "Framsteg till nästa nivå"
       },
-      "points_expiring_soon": {
+      "poang_som_snart_utar": {
         "name": "Poäng som snart utgår"
       },
-      "total_savings_last_12_months": {
-        "name": "Total besparing (kr)"
+      "medlemsrabatter_12_man": {
+        "name": "Medlemsrabatter 12 mån (kr)"
+      },
+      "total_besparing_12_man": {
+        "name": "Total besparing 12 mån (kr)"
+      },
+      "extrabonus_12_man": {
+        "name": "Extrabonus 12 mån (kr)"
+      },
+      "inkopslistor": {
+        "name": "Inköpslistor"
+      },
+      "aktiva_personliga_erbjudanden": {
+        "name": "Aktiva personliga erbjudanden"
+      },
+      "butiks_erbjudanden": {
+        "name": "Butikserbjudanden"
       },
       "last_login": {
         "name": "Senaste inloggning"

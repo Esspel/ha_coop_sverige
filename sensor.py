@@ -44,61 +44,68 @@ async def async_setup_entry(
     sensors: list[SensorEntity] = [
         CoopBonusSensor(
             coordinator=coordinator,
-            translation_key="bonus_earned_last_12_months",
+            translation_key="intjanad_bonus_12_man",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
             state_class=SensorStateClass.TOTAL,
         ),
         CoopBonusPointsSensor(
             coordinator=coordinator,
-            translation_key="bonus_points_earned_last_12_months",
+            translation_key="intjanad_bonus_poang_12_man",
             state_class=SensorStateClass.TOTAL_INCREASING,
         ),
         CoopBonusLevelSensor(
             coordinator=coordinator,
-            translation_key="bonus_level",
+            translation_key="bonus_niva",
         ),
         CoopNextBonusLevelSensor(
             coordinator=coordinator,
-            translation_key="next_bonus_level",
+            translation_key="nasta_bonus_niva",
         ),
         CoopProgressToNextLevelSensor(
             coordinator=coordinator,
-            translation_key="progress_to_next_bonus_level",
+            translation_key="framsteg_till_nasta_niva",
             native_unit_of_measurement="%",
             state_class=SensorStateClass.MEASUREMENT,
         ),
         CoopPointsExpiringSoonSensor(
             coordinator=coordinator,
-            translation_key="points_expiring_soon",
+            translation_key="poang_som_snart_utar",
             state_class=SensorStateClass.MEASUREMENT,
         ),
         CoopMemberPriceSavingsSensor(
             coordinator=coordinator,
-            translation_key="member_price_savings_last_12_months",
+            translation_key="medlemsrabatter_12_man",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
             state_class=SensorStateClass.TOTAL,
         ),
         CoopTotalSavingsSensor(
             coordinator=coordinator,
-            translation_key="total_savings_last_12_months",
+            translation_key="total_besparing_12_man",
+            device_class=SensorDeviceClass.MONETARY,
+            native_unit_of_measurement="SEK",
+            state_class=SensorStateClass.TOTAL,
+        ),
+        CoopExtraBonusSensor(
+            coordinator=coordinator,
+            translation_key="extrabonus_12_man",
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="SEK",
             state_class=SensorStateClass.TOTAL,
         ),
         CoopShoppingListsSensor(
             coordinator=coordinator,
-            translation_key="shopping_lists",
+            translation_key="inkopslistor",
         ),
         CoopActiveOffersSensor(
             coordinator=coordinator,
-            translation_key="active_personal_offers",
+            translation_key="aktiva_personliga_erbjudanden",
             native_unit_of_measurement="st",
         ),
         CoopStoreOffersSensor(
             coordinator=coordinator,
-            translation_key="store_offers",
+            translation_key="butiks_erbjudanden",
         ),
     ]
 
@@ -128,7 +135,7 @@ class CoopBonusSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_bonus_earned_12m"
+        return f"{self.coordinator.config_entry.entry_id}_intjanad_bonus_12_man"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -166,7 +173,7 @@ class CoopBonusPointsSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_bonus_points_12m"
+        return f"{self.coordinator.config_entry.entry_id}_intjanad_bonus_poang_12_man"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -202,7 +209,7 @@ class CoopBonusLevelSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_bonus_level"
+        return f"{self.coordinator.config_entry.entry_id}_bonus_niva"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -256,7 +263,7 @@ class CoopNextBonusLevelSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_next_bonus_level"
+        return f"{self.coordinator.config_entry.entry_id}_nasta_bonus_niva"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -314,7 +321,7 @@ class CoopProgressToNextLevelSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_progress_to_next_level"
+        return f"{self.coordinator.config_entry.entry_id}_framsteg_till_nasta_niva"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -355,7 +362,7 @@ class CoopPointsExpiringSoonSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_points_expiring_soon"
+        return f"{self.coordinator.config_entry.entry_id}_poang_som_snart_utar"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -397,7 +404,7 @@ class CoopMemberPriceSavingsSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_member_price_savings_12m"
+        return f"{self.coordinator.config_entry.entry_id}_medlemsrabatter_12_man"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -439,7 +446,7 @@ class CoopTotalSavingsSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_total_savings_12m"
+        return f"{self.coordinator.config_entry.entry_id}_total_besparing_12_man"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -456,6 +463,48 @@ class CoopTotalSavingsSensor(CoordinatorEntity, SensorEntity):
         if not self.coordinator.data:
             return None
         return self.coordinator.data.get("total_savings_last_12_months")
+
+
+class CoopExtraBonusSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for extra bonus in the last 12 months."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+        device_class: SensorDeviceClass | None = None,
+        native_unit_of_measurement: str | None = None,
+        state_class: SensorStateClass | None = None,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+        self._attr_device_class = device_class
+        self._attr_native_unit_of_measurement = native_unit_of_measurement
+        self._attr_state_class = state_class
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_extrabonus_12_man"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return self.coordinator.data.get("extra_bonus_kr")
 
 
 class CoopShoppingListsSensor(CoordinatorEntity, SensorEntity):
@@ -475,7 +524,7 @@ class CoopShoppingListsSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_shopping_lists"
+        return f"{self.coordinator.config_entry.entry_id}_inkopslistor"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -518,7 +567,7 @@ class CoopActiveOffersSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_active_offers"
+        return f"{self.coordinator.config_entry.entry_id}_aktiva_personliga_erbjudanden"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -586,7 +635,7 @@ class CoopStoreOffersSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_store_offers"
+        return f"{self.coordinator.config_entry.entry_id}_butiks_erbjudanden"
 
     @property
     def device_info(self) -> DeviceInfo:

@@ -19,24 +19,24 @@ from .services import async_setup_services
 OLD_SENSOR_MIGRATION = {
     # Old key-based sensors → new translation_key-based sensors
     # The old sensors used entry_id as prefix with the key name
-    # The new sensors use entry_id as prefix with translation_key-like names
-    "total_kr": "bonus_earned_12m",
-    "total_points": "bonus_points_12m",
+    # The new sensors use entry_id as prefix with translation_key-like names (Swedish)
+    "total_kr": "intjanad_bonus_12_man",
+    "total_points": "intjanad_bonus_poang_12_man",
     "monthly_bonus_kr": "monthly_bonus_kr",
     "monthly_bonus_points": "monthly_bonus_points",
-    "member_prices_kr": "member_price_savings_12m",
-    "member_prices_points": "member_price_savings_12m",  # Same data
-    "extra_bonus_kr": "extra_bonus_kr",
+    "member_prices_kr": "medlemsrabatter_12_man",
+    "member_prices_points": "medlemsrabatter_12_man",  # Same data
+    "extra_bonus_kr": "extrabonus_12_man",
     "extra_bonus_points": "extra_bonus_points",
-    "next_level_kr": "next_bonus_level",
+    "next_level_kr": "nasta_bonus_niva",
     "last_login": "last_login",
     "member_id": "member_id",
     # Shopping list related
-    "shopping_lists_summary": "shopping_lists",
+    "shopping_lists_summary": "inkopslistor",
     # Old sensors that had no direct equivalent (will be removed)
-    "active_personal_offers": "active_offers",
+    "active_personal_offers": "aktiva_personliga_erbjudanden",
     "favorite_store": "favorite_store",  # No longer a sensor
-    "store_deals": "store_offers",
+    "store_deals": "butiks_erbjudanden",
 }
 
 _LOGGER = logging.getLogger(__name__)
