@@ -194,4 +194,3 @@ class CoopAPIClient:
         return history.raw
 
 
-# Re-export exceptions for backwards compatibility
