@@ -1,5 +1,7 @@
 """Constants for the Coop Sverige integration."""
 
+from coop_api.config import VALID_PLACEMENTS, VALID_UNITS
+
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"
@@ -36,34 +38,8 @@ API_V3 = "v3"
 API_V4 = "v4"
 
 # Valid placement and unit values from Coop API
-VALID_PLACEMENTS = [
-    "Alkohol",
-    "Bakning · Efterrätter · Frukost",
-    "Barn · Baby",
-    "Bröd",
-    "Djupfryst",
-    "Drycker",
-    "Erbjudanden",
-    "Frukt och grönt",
-    "Godis · Snacks",
-    "Huvudingrediens",
-    "Hygien",
-    "Konserver · Skafferi",
-    "Kryddor · Smaksättare",
-    "Mejeri",
-    "Mos · Pasta · Ris",
-    "Städa · Tvätta · Diska",
-    "Övrigt",
-]
-
-VALID_UNITS = [
-    "dl",
-    "g",
-    "kg",
-    "l",
-    "pkt",
-    "st",
-]
+# Imported from coop-api library
+# VALID_PLACEMENTS, VALID_UNITS are imported from coop_api.config
 
 # Services
 SERVICE_ADD_ITEM = "add_item"
@@ -80,3 +56,13 @@ SERVICE_ADD_OFFER_TO_SHOPPING_LIST = "add_offer_to_shopping_list"
 SERVICE_SEARCH_RECIPES = "search_recipes"
 SERVICE_GET_SHOPPING_LISTS = "get_shopping_lists"
 SERVICE_GET_PURCHASE_HISTORY = "get_purchase_history"
+
+# Attributes
+ATTR_ENTRY_ID = "entry_id"
+ATTR_NAME = "name"
+ATTR_QUANTITY = "quantity"
+ATTR_UNIT = "unit"
+ATTR_PLACEMENT = "placement"
+ATTR_IS_CHECKED = "is_checked"
+ATTR_STORE_ID = "store_id"
+ATTR_OFFER_IDENTIFIER = "offer_identifier"

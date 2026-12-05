@@ -34,9 +34,20 @@ from .const import (
     VALID_UNITS,
 )
 from .coordinator import CoopCoordinator
-from .sensor import parse_store_deals
+from coop_api.parsers import parse_store_deals as _parse_store_deals
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def parse_store_deals(raw_data: Any) -> list[dict[str, Any]]:
+    """Parse deals and sorting groups into structured list.
+
+    This is a thin wrapper around coop_api.parsers.parse_store_deals
+    to maintain backwards compatibility with existing code.
+    """
+    # Convert Deal dataclass objects to dicts for backwards compatibility
+    deals = _parse_store_deals(raw_data)
+    return [deal.to_dict() for deal in deals]
 
 
 def normalize_unit(unit: str | None) -> str:
