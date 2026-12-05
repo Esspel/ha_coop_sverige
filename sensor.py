@@ -94,6 +94,7 @@ async def async_setup_entry(
         CoopActiveOffersSensor(
             coordinator=coordinator,
             translation_key="active_personal_offers",
+            native_unit_of_measurement="st",
         ),
         CoopStoreOffersSensor(
             coordinator=coordinator,
@@ -517,10 +518,12 @@ class CoopActiveOffersSensor(CoordinatorEntity, SensorEntity):
         self,
         coordinator: CoopCoordinator,
         translation_key: str,
+        native_unit_of_measurement: str | None = None,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
         self._attr_translation_key = translation_key
+        self._attr_native_unit_of_measurement = native_unit_of_measurement
 
     @property
     def unique_id(self) -> str:
