@@ -34,10 +34,10 @@
   },
   "entity": {
     "sensor": {
-      "total_kr": {
+      "bonus_earned_last_12_months": {
         "name": "Total bonus (kr)"
       },
-      "total_points": {
+      "bonus_points_earned_last_12_months": {
         "name": "Total bonus (poäng)"
       },
       "monthly_bonus_kr": {
@@ -46,11 +46,8 @@
       "monthly_bonus_points": {
         "name": "Månadsbonus (poäng)"
       },
-      "member_prices_kr": {
+      "member_price_savings_last_12_months": {
         "name": "Medlemspriser (kr)"
-      },
-      "member_prices_points": {
-        "name": "Medlemspriser (poäng)"
       },
       "extra_bonus_kr": {
         "name": "Extrabonus (kr)"
@@ -58,8 +55,20 @@
       "extra_bonus_points": {
         "name": "Extrabonus (poäng)"
       },
-      "next_level_kr": {
-        "name": "Nästa nivå (kr)"
+      "bonus_level": {
+        "name": "Bonusnivå"
+      },
+      "next_bonus_level": {
+        "name": "Nästa nivå"
+      },
+      "progress_to_next_bonus_level": {
+        "name": "Framsteg till nästa nivå"
+      },
+      "points_expiring_soon": {
+        "name": "Poäng som snart utgår"
+      },
+      "total_savings_last_12_months": {
+        "name": "Total besparing (kr)"
       },
       "last_login": {
         "name": "Senaste inloggning"
@@ -70,13 +79,10 @@
       "active_personal_offers": {
         "name": "Aktiva personliga erbjudanden"
       },
-      "favorite_store": {
-        "name": "Favoritbutik"
-      },
-      "shopping_lists_summary": {
+      "shopping_lists": {
         "name": "Inköpslistor"
       },
-      "store_deals": {
+      "store_offers": {
         "name": "Butikserbjudanden"
       }
     }

@@ -338,6 +338,13 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # points_expiring_soon (not available from API, default to 0)
         bonus_info["points_expiring_soon"] = 0
 
+        # progress_to_next_bonus_level (percentage to next level)
+        next_level = bonus_info.get("next_bonus_level")
+        if next_level:
+            bonus_info["progress_to_next_bonus_level"] = next_level.get("percentage", 0)
+        else:
+            bonus_info["progress_to_next_bonus_level"] = 0
+
         # total_savings_last_12_months (same as bonus_earned_last_12_months)
         bonus_info["total_savings_last_12_months"] = yearly.get("monetaryEarnings", 0)
 

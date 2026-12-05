@@ -5,6 +5,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
@@ -12,6 +13,31 @@ from .client import CoopAPIClient
 from .const import CONF_SESSION_COOKIE, CONF_SUB_KEY, DEFAULT_SUB_KEY, DOMAIN, PLATFORMS
 from .coordinator import CoopCoordinator
 from .services import async_setup_services
+
+# Mapping from old sensor unique_ids to new translation_key-based unique_ids
+# This enables entity migration when users upgrade from the old integration version
+OLD_SENSOR_MIGRATION = {
+    # Old key-based sensors → new translation_key-based sensors
+    # The old sensors used entry_id as prefix with the key name
+    # The new sensors use entry_id as prefix with translation_key-like names
+    "total_kr": "bonus_earned_12m",
+    "total_points": "bonus_points_12m",
+    "monthly_bonus_kr": "monthly_bonus_kr",
+    "monthly_bonus_points": "monthly_bonus_points",
+    "member_prices_kr": "member_price_savings_12m",
+    "member_prices_points": "member_price_savings_12m",  # Same data
+    "extra_bonus_kr": "extra_bonus_kr",
+    "extra_bonus_points": "extra_bonus_points",
+    "next_level_kr": "next_bonus_level",
+    "last_login": "last_login",
+    "member_id": "member_id",
+    # Shopping list related
+    "shopping_lists_summary": "shopping_lists",
+    # Old sensors that had no direct equivalent (will be removed)
+    "active_personal_offers": "active_offers",
+    "favorite_store": "favorite_store",  # No longer a sensor
+    "store_deals": "store_offers",
+}
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,6 +101,49 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Forward to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Migrate old sensor entities to new unique_ids
+    await _migrate_old_entities(hass, entry)
+
+
+async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Migrate old sensor entities to new unique_ids."""
+    entity_reg = er.async_get(hass)
+    entry_id = entry.entry_id
+
+    for old_suffix, new_suffix in OLD_SENSOR_MIGRATION.items():
+        old_unique_id = f"{entry_id}_{old_suffix}"
+        new_unique_id = f"{entry_id}_{new_suffix}"
+
+        # Check if old entity exists
+        old_entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, old_unique_id)
+        if old_entity_id:
+            # Check if new entity already exists (avoid conflicts)
+            new_entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, new_unique_id)
+            if new_entity_id:
+                _LOGGER.debug(
+                    "New entity %s already exists, removing old entity %s",
+                    new_entity_id,
+                    old_entity_id,
+                )
+                entity_reg.async_remove(old_entity_id)
+            elif old_suffix in ("favorite_store", "member_id", "last_login"):
+                # These sensors no longer exist in the new version
+                # They will be removed from the registry
+                _LOGGER.info(
+                    "Removing obsolete entity %s (unique_id: %s) - no longer supported",
+                    old_entity_id,
+                    old_unique_id,
+                )
+                entity_reg.async_remove(old_entity_id)
+            else:
+                _LOGGER.info(
+                    "Migrating entity %s from unique_id %s to %s",
+                    old_entity_id,
+                    old_unique_id,
+                    new_unique_id,
+                )
+                entity_reg.async_update_entity(old_entity_id, new_unique_id=new_unique_id)
 
     # Listen for options updates
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))

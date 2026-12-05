@@ -34,10 +34,10 @@
   },
   "entity": {
     "sensor": {
-      "total_kr": {
+      "bonus_earned_last_12_months": {
         "name": "Total Bonus (kr)"
       },
-      "total_points": {
+      "bonus_points_earned_last_12_months": {
         "name": "Total Bonus (points)"
       },
       "monthly_bonus_kr": {
@@ -46,11 +46,8 @@
       "monthly_bonus_points": {
         "name": "Monthly Bonus (points)"
       },
-      "member_prices_kr": {
+      "member_price_savings_last_12_months": {
         "name": "Member Prices Savings (kr)"
-      },
-      "member_prices_points": {
-        "name": "Member Prices (points)"
       },
       "extra_bonus_kr": {
         "name": "Extra Bonus (kr)"
@@ -58,8 +55,20 @@
       "extra_bonus_points": {
         "name": "Extra Bonus (points)"
       },
-      "next_level_kr": {
-        "name": "Next Level (kr)"
+      "bonus_level": {
+        "name": "Bonus Level"
+      },
+      "next_bonus_level": {
+        "name": "Next Level"
+      },
+      "progress_to_next_bonus_level": {
+        "name": "Progress to Next Level"
+      },
+      "points_expiring_soon": {
+        "name": "Points Expiring Soon"
+      },
+      "total_savings_last_12_months": {
+        "name": "Total Savings (kr)"
       },
       "last_login": {
         "name": "Last Login"
@@ -70,13 +79,10 @@
       "active_personal_offers": {
         "name": "Active Personal Offers"
       },
-      "favorite_store": {
-        "name": "Favorite Store"
-      },
-      "shopping_lists_summary": {
+      "shopping_lists": {
         "name": "Shopping Lists"
       },
-      "store_deals": {
+      "store_offers": {
         "name": "Store Deals"
       }
     }
