@@ -5,7 +5,9 @@ from typing import Any
 
 import aiohttp
 from coop_api import (
+    CoopAPIError,
     CoopAsyncClient,
+    CoopAuthError,
     LoyaltyBalance,
     LoyaltySummary,
     LoyaltyTimeline,
@@ -192,5 +194,10 @@ class CoopAPIClient:
         """Fetch monthly purchase and points history."""
         history: PurchaseHistory = await self._client.get_purchase_history(year, month)
         return history.raw
+
+
+# Re-export exceptions for backwards compatibility
+CoopAuthError = CoopAuthError  # noqa: PLW0127
+CoopAPIError = CoopAPIError  # noqa: PLW0127
 
 
