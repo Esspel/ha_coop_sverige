@@ -143,14 +143,6 @@ async def async_setup_entry(
             coordinator=coordinator,
             translation_key="opmarkerade_inkopsvaror",
         ),
-        CoopLastLoginSensor(
-            coordinator=coordinator,
-            translation_key="senaste_inloggning",
-        ),
-        CoopMemberIdSensor(
-            coordinator=coordinator,
-            translation_key="medlems_id",
-        ),
     ]
 
     async_add_entities(sensors)
@@ -1047,75 +1039,5 @@ class CoopUncheckedShoppingItemsSensor(CoordinatorEntity, SensorEntity):
         return int(self.coordinator.data.get("unchecked_shopping_items", 0))
 
 
-class CoopLastLoginSensor(CoordinatorEntity, SensorEntity):
-    """Sensor for last login."""
-
-    _attr_has_entity_name = True
-
-    def __init__(
-        self,
-        coordinator: CoopCoordinator,
-        translation_key: str,
-    ) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator)
-        self._attr_translation_key = translation_key
-
-    @property
-    def unique_id(self) -> str:
-        """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_senaste_inloggning"
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Return device info."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
-            name="Coop Sverige",
-            manufacturer="Coop Sverige",
-        )
-
-    @property
-    def native_value(self) -> str | None:
-        """Return the state of the sensor."""
-        if not self.coordinator.data:
-            return None
-        return self.coordinator.data.get("last_login")
-
-
-class CoopMemberIdSensor(CoordinatorEntity, SensorEntity):
-    """Sensor for member ID."""
-
-    _attr_has_entity_name = True
-
-    def __init__(
-        self,
-        coordinator: CoopCoordinator,
-        translation_key: str,
-    ) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator)
-        self._attr_translation_key = translation_key
-
-    @property
-    def unique_id(self) -> str:
-        """Return a unique ID."""
-        return f"{self.coordinator.config_entry.entry_id}_medlems_id"
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """Return device info."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
-            name="Coop Sverige",
-            manufacturer="Coop Sverige",
-        )
-
-    @property
-    def native_value(self) -> str | None:
-        """Return the state of the sensor."""
-        if not self.coordinator.data:
-            return None
-        return self.coordinator.data.get("member_id")
 
 

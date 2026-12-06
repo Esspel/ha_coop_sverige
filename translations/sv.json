@@ -105,12 +105,6 @@
       },
       "opmarkerade_inkopsvaror": {
         "name": "Omarkerade inköpsvaror"
-      },
-      "senaste_inloggning": {
-        "name": "Senaste inloggning"
-      },
-      "medlems_id": {
-        "name": "Medlems-ID"
       }
     }
   }

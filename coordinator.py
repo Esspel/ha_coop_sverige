@@ -234,26 +234,6 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         personal_offers = personal_offers if isinstance(personal_offers, list) else []
         favorite_stores = favorite_stores if isinstance(favorite_stores, list) else []
 
-        # Breddad sökning efter medlems-ID och senaste inloggning
-        account_obj = balance.get("accountInfo") or balance.get("profile") or balance
-        member_id = (
-            account_obj.get("memberId")
-            or account_obj.get("memberNumber")
-            or account_obj.get("cardId")
-            or account_obj.get("id")
-            or balance.get("memberId")
-            or balance.get("memberNumber")
-            or ""
-        )
-        last_login = (
-            account_obj.get("lastLoginDate")
-            or account_obj.get("lastLogin")
-            or account_obj.get("lastLoggedIn")
-            or balance.get("lastLoginDate")
-            or balance.get("lastLogin")
-            or ""
-        )
-
         point_groupings = yearly.get("pointGroupings") or []
         point_groups: dict[Any, dict[str, Any]] = {}
         for group in point_groupings:
@@ -403,8 +383,6 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "member_prices_points": point_groups.get(3, {}).get("points", 0),
             "extra_bonus_kr": point_groups.get(2, {}).get("monetary", 0),
             "extra_bonus_points": point_groups.get(2, {}).get("points", 0),
-            "last_login": last_login,
-            "member_id": member_id,
             "shopping_lists": shopping_lists,
             "total_shopping_items": total_items_count,
             "unchecked_shopping_items": unchecked_items_count,

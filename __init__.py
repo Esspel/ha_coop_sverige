@@ -33,6 +33,9 @@ OLD_SENSOR_MIGRATION = {
     # Old sensors that had no direct equivalent (will be removed)
     "active_personal_offers": "aktiva_personliga_erbjudanden",
     "store_deals": "butiks_erbjudanden",
+    # Removed sensors (API no longer provides this data)
+    "member_id": None,
+    "last_login": None,
 }
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,23 +103,12 @@ async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None
 
     for old_suffix, new_suffix in OLD_SENSOR_MIGRATION.items():
         old_unique_id = f"{entry_id}_{old_suffix}"
-        new_unique_id = f"{entry_id}_{new_suffix}"
 
         # Check if old entity exists
         old_entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, old_unique_id)
         if old_entity_id:
-            # Check if new entity already exists (avoid conflicts)
-            new_entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, new_unique_id)
-            if new_entity_id:
-                _LOGGER.debug(
-                    "New entity %s already exists, removing old entity %s",
-                    new_entity_id,
-                    old_entity_id,
-                )
-                entity_reg.async_remove(old_entity_id)
-            elif old_suffix in ("member_id", "last_login"):
-                # These sensors no longer exist in the new version
-                # They will be removed from the registry
+            if new_suffix is None:
+                # Sensor removed - no replacement
                 _LOGGER.info(
                     "Removing obsolete entity %s (unique_id: %s) - no longer supported",
                     old_entity_id,
@@ -124,11 +116,22 @@ async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None
                 )
                 entity_reg.async_remove(old_entity_id)
             else:
-                _LOGGER.info(
-                    "Migrating entity %s from unique_id %s to %s",
-                    old_entity_id,
-                    old_unique_id,
-                    new_unique_id,
+                new_unique_id = f"{entry_id}_{new_suffix}"
+                # Check if new entity already exists (avoid conflicts)
+                new_entity_id = entity_reg.async_get_entity_id("sensor", DOMAIN, new_unique_id)
+                if new_entity_id:
+                    _LOGGER.debug(
+                        "New entity %s already exists, removing old entity %s",
+                        new_entity_id,
+                        old_entity_id,
+                    )
+                    entity_reg.async_remove(old_entity_id)
+                else:
+                    _LOGGER.info(
+                        "Migrating entity %s from unique_id %s to %s",
+                        old_entity_id,
+                        old_unique_id,
+                        new_unique_id,
                 )
                 entity_reg.async_update_entity(old_entity_id, new_unique_id=new_unique_id)
 
