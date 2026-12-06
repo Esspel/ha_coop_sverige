@@ -35,7 +35,6 @@ OLD_SENSOR_MIGRATION = {
     "shopping_lists_summary": "inkopslistor",
     # Old sensors that had no direct equivalent (will be removed)
     "active_personal_offers": "aktiva_personliga_erbjudanden",
-    "favorite_store": "favorite_store",  # No longer a sensor
     "store_deals": "butiks_erbjudanden",
 }
 
@@ -88,16 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = coordinator
 
    # Explicitly register member device in Home Assistant Device Registry
-    dev_reg = dr.async_get(hass)
-    dev_reg.async_get_or_create(
-        config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=entry.title or "Coop integration",
-        manufacturer="Coop Sverige Unofficial",
-        model="Unofficial",
-        entry_type=dr.DeviceEntryType.SERVICE,
-        configuration_url="https://github.com/Esspel/ha_coop_sverige",
-    )
+    # Removed favoritbutik device registration as requested
 
     # Forward to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -127,7 +117,7 @@ async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None
                     old_entity_id,
                 )
                 entity_reg.async_remove(old_entity_id)
-            elif old_suffix in ("favorite_store", "member_id", "last_login"):
+            elif old_suffix in ("member_id", "last_login"):
                 # These sensors no longer exist in the new version
                 # They will be removed from the registry
                 _LOGGER.info(

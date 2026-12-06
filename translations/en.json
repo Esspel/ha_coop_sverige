@@ -84,6 +84,9 @@
       },
       "store_offers": {
         "name": "Store Deals"
+      },
+      "coop_butik": {
+        "name": "Coop Butik"
       }
     }
   }

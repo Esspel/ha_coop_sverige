@@ -70,6 +70,9 @@
       "butiks_erbjudanden": {
         "name": "Butikserbjudanden"
       },
+      "coop_butik": {
+        "name": "Coop Butik"
+      },
       "last_login": {
         "name": "Senaste inloggning"
       },

@@ -1,6 +1,7 @@
 """Sensors for Coop Sverige."""
 
 import logging
+from datetime import datetime
 from typing import Any
 
 from coop_api.parsers import parse_store_deals as _parse_store_deals
@@ -106,6 +107,10 @@ async def async_setup_entry(
         CoopStoreOffersSensor(
             coordinator=coordinator,
             translation_key="butiks_erbjudanden",
+        ),
+        CoopPrimaryStoreSensor(
+            coordinator=coordinator,
+            translation_key="coop_butik",
         ),
     ]
 
@@ -667,3 +672,110 @@ class CoopStoreOffersSensor(CoordinatorEntity, SensorEntity):
             deals = parse_store_deals(offers)
             return {"deals": deals}
         return {}
+
+
+class CoopPrimaryStoreSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for primary store info with opening hours and holiday warnings."""
+
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:store"
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_primary_store_info"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the name of the primary store."""
+        if not self.coordinator.data:
+            return None
+        store_info = self.coordinator.data.get("primary_store_info")
+        if store_info:
+            return store_info.get("name")
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return store info including opening hours and holiday warnings."""
+        if not self.coordinator.data:
+            return {}
+        store_info = self.coordinator.data.get("primary_store_info") or {}
+
+        # Build opening hours string
+        opening_hours = store_info.get("openingHours") or store_info.get("openingHoursRegular") or {}
+        opening_hours_str = ""
+        if opening_hours:
+            days_order = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+            day_names = {
+                "monday": "Måndag",
+                "tuesday": "Tisdag",
+                "wednesday": "Onsdag",
+                "thursday": "Torsdag",
+                "friday": "Fredag",
+                "saturday": "Lördag",
+                "sunday": "Söndag",
+            }
+            parts = []
+            for day in days_order:
+                hours = opening_hours.get(day)
+                if hours:
+                    parts.append(f"{day_names[day]}: {hours}")
+            opening_hours_str = "; ".join(parts)
+
+        # Build holiday warnings
+        holiday_hours = store_info.get("holidayOpeningHours") or store_info.get("specialOpeningHours") or []
+        upcoming_holiday_warnings = []
+        now = datetime.now()
+        for holiday in holiday_hours:
+            if not isinstance(holiday, dict):
+                continue
+            date_str = holiday.get("date") or holiday.get("validFrom")
+            if date_str:
+                try:
+                    holiday_date = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+                    if holiday_date >= now:
+                        description = holiday.get("description") or holiday.get("name") or "Avvikande öppettider"
+                        opening_hours_holiday = holiday.get("openingHours") or holiday.get("hours") or ""
+                        upcoming_holiday_warnings.append({
+                            "date": date_str,
+                            "description": description,
+                            "openingHours": opening_hours_holiday,
+                        })
+                except (ValueError, TypeError):
+                    pass
+
+        return {
+            "primary_store_info": store_info,
+            "upcoming_holiday_warnings": upcoming_holiday_warnings,
+            "store_id": store_info.get("ledgerAccountNumber") or store_info.get("id") or "",
+            "address": store_info.get("address") or store_info.get("street") or "",
+            "city": store_info.get("city") or store_info.get("postalCity") or "",
+            "postal_code": store_info.get("postalCode") or store_info.get("zipCode") or "",
+            "phone": store_info.get("phone") or store_info.get("telephone") or "",
+            "email": store_info.get("email") or "",
+            "services": store_info.get("services") or [],
+            "amenities": store_info.get("amenities") or [],
+            "opening_hours": opening_hours_str,
+            "opening_hours_raw": opening_hours,
+            "concept": store_info.get("concept") or store_info.get("storeConcept") or "",
+            "store_type": store_info.get("type") or store_info.get("storeType") or "",
+        }
