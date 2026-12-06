@@ -70,9 +70,6 @@
       "butiks_erbjudanden": {
         "name": "Butikserbjudanden"
       },
-      "coop_butik": {
-        "name": "Coop Butik"
-      },
       "last_login": {
         "name": "Senaste inloggning"
       },
@@ -87,6 +84,33 @@
       },
       "store_offers": {
         "name": "Butikserbjudanden"
+      },
+      "coop_butik": {
+        "name": "Coop Butik"
+      },
+      "manadsbonus": {
+        "name": "Månadsbonus"
+      },
+      "manadsbonus_poang": {
+        "name": "Månadsbonus poäng"
+      },
+      "extrabonus_poang": {
+        "name": "Extrabonus poäng"
+      },
+      "medlemsrabatter_poang": {
+        "name": "Medlemsrabatter poäng"
+      },
+      "totala_inkopsvaror": {
+        "name": "Totala inköpsvaror"
+      },
+      "opmarkerade_inkopsvaror": {
+        "name": "Omarkerade inköpsvaror"
+      },
+      "senaste_inloggning": {
+        "name": "Senaste inloggning"
+      },
+      "medlems_id": {
+        "name": "Medlems-ID"
       }
     }
   }

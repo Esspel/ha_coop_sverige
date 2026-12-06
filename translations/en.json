@@ -47,19 +47,19 @@
         "name": "Next Bonus Level"
       },
       "framsteg_till_nasta_niva": {
-        "name": "Progress to Next Level"
+        "name": "Progress to Next Bonus Level"
       },
       "poang_som_snart_utar": {
         "name": "Points Expiring Soon"
       },
       "medlemsrabatter_12_man": {
-        "name": "Member Discounts 12 Months (kr)"
+        "name": "Member Price Savings 12 Months"
       },
       "total_besparing_12_man": {
-        "name": "Total Savings 12 Months (kr)"
+        "name": "Total Savings 12 Months"
       },
       "extrabonus_12_man": {
-        "name": "Extra Bonus 12 Months (kr)"
+        "name": "Extra Bonus 12 Months"
       },
       "inkopslistor": {
         "name": "Shopping Lists"
@@ -87,6 +87,30 @@
       },
       "coop_butik": {
         "name": "Coop Butik"
+      },
+      "manadsbonus": {
+        "name": "Monthly Bonus"
+      },
+      "manadsbonus_poang": {
+        "name": "Monthly Bonus Points"
+      },
+      "extrabonus_poang": {
+        "name": "Extra Bonus Points"
+      },
+      "medlemsrabatter_poang": {
+        "name": "Member Price Points"
+      },
+      "totala_inkopsvaror": {
+        "name": "Total Shopping Items"
+      },
+      "opmarkerade_inkopsvaror": {
+        "name": "Unchecked Shopping Items"
+      },
+      "senaste_inloggning": {
+        "name": "Last Login"
+      },
+      "medlems_id": {
+        "name": "Member ID"
       }
     }
   }

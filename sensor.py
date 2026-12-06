@@ -112,6 +112,45 @@ async def async_setup_entry(
             coordinator=coordinator,
             translation_key="coop_butik",
         ),
+        # New sensors from API data
+        CoopMonthlyBonusSensor(
+            coordinator=coordinator,
+            translation_key="manadsbonus",
+            device_class=SensorDeviceClass.MONETARY,
+            native_unit_of_measurement="SEK",
+            state_class=SensorStateClass.TOTAL,
+        ),
+        CoopMonthlyBonusPointsSensor(
+            coordinator=coordinator,
+            translation_key="manadsbonus_poang",
+            state_class=SensorStateClass.TOTAL_INCREASING,
+        ),
+        CoopExtraBonusPointsSensor(
+            coordinator=coordinator,
+            translation_key="extrabonus_poang",
+            state_class=SensorStateClass.TOTAL_INCREASING,
+        ),
+        CoopMemberPricePointsSensor(
+            coordinator=coordinator,
+            translation_key="medlemsrabatter_poang",
+            state_class=SensorStateClass.TOTAL_INCREASING,
+        ),
+        CoopTotalShoppingItemsSensor(
+            coordinator=coordinator,
+            translation_key="totala_inkopsvaror",
+        ),
+        CoopUncheckedShoppingItemsSensor(
+            coordinator=coordinator,
+            translation_key="opmarkerade_inkopsvaror",
+        ),
+        CoopLastLoginSensor(
+            coordinator=coordinator,
+            translation_key="senaste_inloggning",
+        ),
+        CoopMemberIdSensor(
+            coordinator=coordinator,
+            translation_key="medlems_id",
+        ),
     ]
 
     async_add_entities(sensors)
@@ -779,3 +818,304 @@ class CoopPrimaryStoreSensor(CoordinatorEntity, SensorEntity):
             "concept": store_info.get("concept") or store_info.get("storeConcept") or "",
             "store_type": store_info.get("type") or store_info.get("storeType") or "",
         }
+
+
+class CoopMonthlyBonusSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for monthly bonus in SEK."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+        device_class: SensorDeviceClass | None = None,
+        native_unit_of_measurement: str | None = None,
+        state_class: SensorStateClass | None = None,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+        self._attr_native_unit_of_measurement = native_unit_of_measurement
+        self._attr_state_class = state_class
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_manadsbonus"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return float(self.coordinator.data.get("monthly_bonus_kr", 0.0))
+
+
+class CoopMonthlyBonusPointsSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for monthly bonus points."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+        state_class: SensorStateClass | None = None,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+        self._attr_state_class = state_class
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_manadsbonus_poang"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return int(self.coordinator.data.get("monthly_bonus_points", 0))
+
+
+class CoopExtraBonusPointsSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for extra bonus points."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+        state_class: SensorStateClass | None = None,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+        self._attr_state_class = state_class
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_extrabonus_poang"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return int(self.coordinator.data.get("extra_bonus_points", 0))
+
+
+class CoopMemberPricePointsSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for member price points."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+        state_class: SensorStateClass | None = None,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+        self._attr_state_class = state_class
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_medlemsrabatter_poang"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return int(self.coordinator.data.get("member_prices_points", 0))
+
+
+class CoopTotalShoppingItemsSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for total shopping items."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_totala_inkopsvaror"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return int(self.coordinator.data.get("total_shopping_items", 0))
+
+
+class CoopUncheckedShoppingItemsSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for unchecked shopping items."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_opmarkerade_inkopsvaror"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return int(self.coordinator.data.get("unchecked_shopping_items", 0))
+
+
+class CoopLastLoginSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for last login."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_senaste_inloggning"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return self.coordinator.data.get("last_login")
+
+
+class CoopMemberIdSensor(CoordinatorEntity, SensorEntity):
+    """Sensor for member ID."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: CoopCoordinator,
+        translation_key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_translation_key = translation_key
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self.coordinator.config_entry.entry_id}_medlems_id"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.config_entry.entry_id)},
+            name="Coop Sverige",
+            manufacturer="Coop Sverige",
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the state of the sensor."""
+        if not self.coordinator.data:
+            return None
+        return self.coordinator.data.get("member_id")
+
+
