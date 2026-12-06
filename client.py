@@ -6,6 +6,8 @@ from typing import Any
 import aiohttp
 from coop_api import (
     CoopAsyncClient,
+    CoopAPIError,
+    CoopAuthError,
     LoyaltyBalance,
     LoyaltySummary,
     LoyaltyTimeline,
