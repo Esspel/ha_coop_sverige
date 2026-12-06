@@ -119,6 +119,11 @@ class CoopShoppingListCard extends HTMLElement {
 
     const addOfferBtn = this.querySelector('#add-offer-btn');
     addOfferBtn.addEventListener('click', () => this._addOfferToShoppingList());
+
+    const offerSelect = this.querySelector('#offer-select');
+    offerSelect.addEventListener('change', (e) => {
+      this._currentOfferIdentifier = e.target.value;
+    });
   }
 
   _getCoopTodoEntities() {
@@ -195,19 +200,44 @@ class CoopShoppingListCard extends HTMLElement {
       return;
     }
 
+    const offers = this._getAllOffers();
+
     container.innerHTML = items
       .map((item, idx) => {
         const isCompleted = item.status === 'completed';
         const qtyStr = item.quantity ? `${item.quantity} ` : '';
         const unitStr = item.unit ? `${item.unit} ` : '';
         const categoryDisplay = item.placement ? ` <span class="item-category">${item.placement}</span>` : '';
+
+        // Is this item an erbjudande (offer)? Match external/offer identifier.
+        const offerIdentifier = item.external_id || item.externalIngredientId || item.offerIdentifier || '';
+        const isOffer = offers.some(o => {
+          const id = isStoreOffer(o) ? (o.id || o.productId || o.identifier || '') : (o.identifier || o.id || '');
+          return id && String(id) === String(offerIdentifier);
+        });
+
+        let offerBadge = '';
+        let offerInfo = '';
+        if (isOffer) {
+          const offer = offers.find(o => {
+            const id = o._offerType === 'store' ? (o.id || o.productId || o.identifier || '') : (o.identifier || o.id || '');
+            return id && String(id) === String(offerIdentifier);
+          });
+          const img = offer && (offer.image_url || offer.image) ? `<img src="${offer.image_url || offer.image}" class="item-offer-img">` : '';
+          const title = offer ? (o._offerType === 'store' ? (o.title || o.name || '') : (o.title || o.name || '')) : '';
+          offerBadge = `<span class="item-offer-badge">Erbjudande</span>`;
+          offerInfo = `${img}<span class="item-offer-info">${title ? title : 'Erbjudande'}</span>`;
+        }
+
         return `
-          <div class="item-row ${isCompleted ? 'completed' : ''}">
+          <div class="item-row ${isCompleted ? 'completed' : ''} ${isOffer ? 'item-is-offer' : ''}">
             <label class="item-label">
               <input type="checkbox" ${isCompleted ? 'checked' : ''} data-idx="${idx}" class="item-checkbox">
               <span>${qtyStr}${unitStr}${item.summary || item.name || ''}${categoryDisplay}</span>
+              ${offerBadge}
             </label>
             <div class="item-actions">
+              ${offerInfo}
               <button class="edit-btn" data-idx="${idx}" title="Redigera">✏️</button>
               <button class="delete-btn" data-idx="${idx}">×</button>
             </div>
@@ -215,6 +245,8 @@ class CoopShoppingListCard extends HTMLElement {
         `;
       })
       .join('');
+
+    function isStoreOffer(o) { return o._offerType === 'store'; }
 
     // Koppla event-lyssnare för checkboxes och ta bort-knappar
     container.querySelectorAll('.item-checkbox').forEach((cb) => {
@@ -335,7 +367,7 @@ class CoopShoppingListCard extends HTMLElement {
       .map((o, idx) => {
         const isStore = o._offerType === 'store';
         const name = isStore
-          ? (o.name || o.productName || 'Butiks erbjudande')
+          ? (o.name || o.productName || o.title || 'Butiks erbjudande')
           : (o.name || (o.offer && o.offer.name) || o.title || 'Personligt erbjudande');
         const identifier = isStore
           ? (o.id || o.productId || o.identifier || `store-${idx}`)
