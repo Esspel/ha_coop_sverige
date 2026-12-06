@@ -14,6 +14,7 @@ try:
 except ImportError:
     OPTIONAL_RESPONSE = None
 
+from coop_api.config import VALID_PLACEMENTS, VALID_UNITS
 from coop_api.parsers import parse_store_deals as _parse_store_deals
 
 from .const import (
@@ -32,8 +33,6 @@ from .const import (
     SERVICE_GET_STORE_OFFERS,
     SERVICE_SEARCH_RECIPES,
     SERVICE_UPDATE_ITEM,
-    VALID_PLACEMENTS,
-    VALID_UNITS,
 )
 from .coordinator import CoopCoordinator
 

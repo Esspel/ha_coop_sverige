@@ -1,7 +1,5 @@
 """Constants for the Coop Sverige integration."""
 
-from coop_api.config import VALID_PLACEMENTS, VALID_UNITS
-
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"

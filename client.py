@@ -6,8 +6,6 @@ from typing import Any
 import aiohttp
 from coop_api import (
     CoopAsyncClient,
-    CoopAPIError,
-    CoopAuthError,
     LoyaltyBalance,
     LoyaltySummary,
     LoyaltyTimeline,
@@ -196,6 +194,3 @@ class CoopAPIClient:
         return history.raw
 
 
-# Re-export exceptions for backwards compatibility
-CoopAuthError = CoopAuthError
-CoopAPIError = CoopAPIError

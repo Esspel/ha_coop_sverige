@@ -1,7 +1,7 @@
 """Sensors for Coop Sverige."""
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from coop_api.parsers import parse_store_deals as _parse_store_deals
@@ -783,14 +783,14 @@ class CoopPrimaryStoreSensor(CoordinatorEntity, SensorEntity):
         # Build holiday warnings
         holiday_hours = store_info.get("holidayOpeningHours") or store_info.get("specialOpeningHours") or []
         upcoming_holiday_warnings = []
-        now = datetime.now()
+        now = datetime.now(UTC)
         for holiday in holiday_hours:
             if not isinstance(holiday, dict):
                 continue
             date_str = holiday.get("date") or holiday.get("validFrom")
             if date_str:
                 try:
-                    holiday_date = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+                    holiday_date = datetime.fromisoformat(date_str)
                     if holiday_date >= now:
                         description = holiday.get("description") or holiday.get("name") or "Avvikande öppettider"
                         opening_hours_holiday = holiday.get("openingHours") or holiday.get("hours") or ""

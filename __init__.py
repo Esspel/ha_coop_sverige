@@ -4,7 +4,6 @@ from pathlib import Path
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
@@ -29,8 +28,6 @@ OLD_SENSOR_MIGRATION = {
     "extra_bonus_kr": "extrabonus_12_man",
     "extra_bonus_points": "extra_bonus_points",
     "next_level_kr": "nasta_bonus_niva",
-    "last_login": "last_login",
-    "member_id": "member_id",
     # Shopping list related
     "shopping_lists_summary": "inkopslistor",
     # Old sensors that had no direct equivalent (will be removed)
