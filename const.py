@@ -1,5 +1,23 @@
 """Constants for the Coop Sverige integration."""
 
+from coop_api.config import (
+    API_BASE,
+    API_V1,
+    API_V2,
+    API_V3,
+    API_V4,
+    DEFAULT_SUB_KEY,
+    OFFERS_BASE,
+    PERSONAL_OFFERS_BASE,
+    RECEIPT_SUB_KEY,
+    SHOPPING_LIST_BASE,
+    STORE_BASE,
+    STORE_SUB_KEY,
+    TOKEN_URL,
+    VALID_PLACEMENTS,
+    VALID_UNITS,
+)
+
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"
@@ -11,29 +29,10 @@ CONF_STORE_LEDGER_ACCOUNT = "store_ledger_account"
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 30
 
-API_BASE = "https://external.api.coop.se/loyalty"
-TOKEN_URL = "https://www.coop.se/api/spa/token"
 CLIENT_ID = "coopse_prod"
-
-# Default subscription key discovered from network traffic
-DEFAULT_SUB_KEY = "3becf0ce306f41a1ae94077c16798187"
-RECEIPT_SUB_KEY = "1859ada0cc7f4a60b6b9a60a60adc75d"
-STORE_SUB_KEY = "f3f6b13120404943b4258d17a9cdf45a"
 
 # Supported Home Assistant platforms
 PLATFORMS = ["sensor", "todo"]
-
-# Base URLs
-SHOPPING_LIST_BASE = "https://proxy.api.coop.se/digital/shoppinglist"
-PERSONAL_OFFERS_BASE = "https://external.api.coop.se/digital/personaloffers"
-STORE_BASE = "https://proxy.api.coop.se/external/store"
-OFFERS_BASE = "https://external.api.coop.se/dke/offers"
-
-# API Versions
-API_V1 = "v1"
-API_V2 = "v2"
-API_V3 = "v3"
-API_V4 = "v4"
 
 # Services
 SERVICE_ADD_ITEM = "add_item"

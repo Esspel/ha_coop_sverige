@@ -1,1 +1,1 @@
-git+https://github.com/Esspel/coop-api@main#egg=coop-api
+git+https://github.com/Esspel/coop-api@c558af00329530f070fef12b65112ad8755a52e1#egg=coop-api
