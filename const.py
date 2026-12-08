@@ -6,6 +6,12 @@ from coop_api.config import (
     VALID_UNITS,
 )
 
+__all__ = [
+    "DEFAULT_SUB_KEY",
+    "VALID_PLACEMENTS",
+    "VALID_UNITS",
+]
+
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"
