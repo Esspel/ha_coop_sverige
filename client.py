@@ -11,7 +11,6 @@ from coop_api import (
     LoyaltyTimeline,
     PersonalOffer,
     PurchaseHistory,
-    RecipeSearchResult,
     ShoppingList,
     Store,
     StoreInfo,
