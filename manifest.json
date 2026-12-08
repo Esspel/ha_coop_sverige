@@ -5,7 +5,7 @@
   "documentation": "https://github.com/Esspel/ha_coop_sverige",
   "issue_tracker": "https://github.com/Esspel/ha_coop_sverige/issues",
   "dependencies": ["http", "frontend"],
-  "requirements": ["git+https://github.com/Esspel/coop-api@c558af00329530f070fef12b65112ad8755a52e1#egg=coop-api"],
+  "requirements": ["git+https://github.com/Esspel/coop-api@fe2a0b6919dbabd2edaec201675ab49a2a22e502#egg=coop-api"],
   "codeowners": [
     "@esspel"
   ],
