@@ -3,20 +3,15 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import selector
 
 from .const import (
-    CONF_EMAIL,
-    CONF_NAME,
     CONF_SCAN_INTERVAL,
     CONF_SESSION_COOKIE,
     CONF_STORE_LEDGER_ACCOUNT,
-    CONF_SUB_KEY,
     DEFAULT_SCAN_INTERVAL,
-    DEFAULT_SUB_KEY,
     DOMAIN,
 )
 

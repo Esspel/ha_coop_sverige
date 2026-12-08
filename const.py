@@ -1,19 +1,7 @@
 """Constants for the Coop Sverige integration."""
 
 from coop_api.config import (
-    API_BASE,
-    API_V1,
-    API_V2,
-    API_V3,
-    API_V4,
     DEFAULT_SUB_KEY,
-    OFFERS_BASE,
-    PERSONAL_OFFERS_BASE,
-    RECEIPT_SUB_KEY,
-    SHOPPING_LIST_BASE,
-    STORE_BASE,
-    STORE_SUB_KEY,
-    TOKEN_URL,
     VALID_PLACEMENTS,
     VALID_UNITS,
 )
