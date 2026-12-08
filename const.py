@@ -35,8 +35,6 @@ API_V2 = "v2"
 API_V3 = "v3"
 API_V4 = "v4"
 
-from coop_api.config import VALID_UNITS  # Valid placement and unit values from Coop API
-
 # Services
 SERVICE_ADD_ITEM = "add_item"
 SERVICE_UPDATE_ITEM = "update_item"

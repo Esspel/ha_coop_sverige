@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Test all known Coop API endpoints to find member info endpoints."""
+
+import asyncio
 import os
 import sys
-import asyncio
+
 import aiohttp
 
 # Known base URLs from coop-api (full URLs for some)
@@ -71,7 +73,7 @@ async def get_token(session, cookie):
                 return data.get("token") or data.get("access_token")
             else:
                 print(f"  Token error {resp.status}: {await resp.text()}")
-    except Exception as e:
+    except aiohttp.ClientError as e:
         print(f"  Token exception: {e}")
     return None
 
@@ -125,7 +127,7 @@ async def test_endpoint(session, token, base, path, version):
                         import json
                         data = json.loads(text)
                         return {"status": resp.status, "data": data, "keys": list(data.keys()) if isinstance(data, dict) else "list"}
-                    except:
+                    except json.JSONDecodeError:
                         return {"status": resp.status, "raw": text[:200]}
                 else:
                     return {"status": resp.status, "error": text[:200]}
@@ -137,11 +139,11 @@ async def test_endpoint(session, token, base, path, version):
                         import json
                         data = json.loads(text)
                         return {"status": resp.status, "data": data, "keys": list(data.keys()) if isinstance(data, dict) else "list"}
-                    except:
+                    except json.JSONDecodeError:
                         return {"status": resp.status, "raw": text[:200]}
                 else:
                     return {"status": resp.status, "error": text[:200]}
-    except Exception as e:
+    except aiohttp.ClientError as e:
         return {"error": str(e)}
 
 async def main():
