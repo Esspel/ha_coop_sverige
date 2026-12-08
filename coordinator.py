@@ -68,7 +68,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             raw_lists = await self.api_client.get_shopping_lists()
             if isinstance(raw_lists, list):
-                shopping_lists = raw_lists
+                shopping_lists = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_lists]  # type: ignore[assignment,misc]
             elif isinstance(raw_lists, dict):
                 shopping_lists = (
                     raw_lists.get("shoppingLists")
@@ -87,7 +87,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             raw_offers = await self.api_client.get_personal_offers()
             if isinstance(raw_offers, list):
-                personal_offers = raw_offers
+                personal_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_offers]  # type: ignore[assignment,misc]
             elif isinstance(raw_offers, dict):
                 personal_offers = (
                     raw_offers.get("offerPropositions")
@@ -103,6 +103,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         favorite_stores: list[dict[str, Any]] = []
         primary_store_info: dict[str, Any] = {}
         primary_store_offers: dict[str, Any] = {}
+        primary_store_info: dict[str, Any] = {}  # type: ignore[no-redef]
 
         manual_ledger = self.config_entry.options.get(
             CONF_STORE_LEDGER_ACCOUNT
@@ -116,6 +117,10 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     primary_store_info = await self.api_client.get_store_info(
                         manual_ledger_str
                     )
+                    if hasattr(primary_store_info, "model_dump"):
+                        primary_store_info = primary_store_info.model_dump()  # type: ignore[assignment]
+                    elif not isinstance(primary_store_info, dict):
+                        primary_store_info = {}
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.warning(
                         "Failed to fetch store info for manual ledger %s: %s",
@@ -128,9 +133,13 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     }
 
                 try:
-                    primary_store_offers = await self.api_client.get_sorting_groups(
+                    primary_store_offers_list = await self.api_client.get_sorting_groups(
                         manual_ledger_str
                     )
+                    if isinstance(primary_store_offers_list, list):
+                        primary_store_offers = {i: item if isinstance(item, dict) else item.model_dump() for i, item in enumerate(primary_store_offers_list) if hasattr(item, "model_dump")}  # type: ignore[assignment,misc]
+                    else:
+                        primary_store_offers = {}
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.warning(
                         "Failed to fetch sorting groups for manual ledger %s: %s",
@@ -148,7 +157,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 raw_stores = await self.api_client.get_favorite_stores()
                 if isinstance(raw_stores, list):
-                    favorite_stores = raw_stores
+                    favorite_stores = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_stores]  # type: ignore[assignment,misc]
                 elif isinstance(raw_stores, dict):
                     favorite_stores = (
                         raw_stores.get("stores")
@@ -167,7 +176,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             self.hass.config.latitude, self.hass.config.longitude
                         )
                         if isinstance(nearby, list) and nearby:
-                            favorite_stores = nearby
+                            favorite_stores = [item.model_dump() if hasattr(item, "model_dump") else item for item in nearby]  # type: ignore[assignment,misc]
                         elif isinstance(nearby, dict):
                             favorite_stores = (
                                 nearby.get("stores") or nearby.get("items") or []
@@ -189,15 +198,19 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             primary_store_info = await self.api_client.get_store_info(
                                 ledger
                             )
+                            if hasattr(primary_store_info, "model_dump"):
+                                primary_store_info = primary_store_info.model_dump()  # type: ignore[assignment]
                         except Exception as err:  # noqa: BLE001
                             _LOGGER.warning(
                                 "Failed to fetch store info for %s: %s", ledger, err
                             )
 
                         try:
-                            primary_store_offers = (
-                                await self.api_client.get_sorting_groups(ledger)
-                            )
+                            primary_store_offers_list = await self.api_client.get_sorting_groups(ledger)
+                            if isinstance(primary_store_offers_list, list):
+                                primary_store_offers = {i: item if isinstance(item, dict) else item.model_dump() for i, item in enumerate(primary_store_offers_list) if hasattr(item, "model_dump")}  # type: ignore[assignment,misc]
+                            else:
+                                primary_store_offers = {}
                         except Exception as err:  # noqa: BLE001
                             _LOGGER.warning(
                                 "Failed to fetch sorting groups for store %s: %s",
@@ -213,7 +226,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 raw_offers = await self.api_client.get_personal_offers(store_ledger)
                 if isinstance(raw_offers, list):
-                    personal_offers = raw_offers
+                    personal_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_offers]  # type: ignore[assignment,misc]
                 elif isinstance(raw_offers, dict):
                     personal_offers = (
                         raw_offers.get("offerPropositions")
@@ -228,8 +241,8 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
 
         # Robust hantering av svarstyper
-        yearly = yearly if isinstance(yearly, dict) else {}
-        balance = balance if isinstance(balance, dict) else {}
+        yearly = yearly if isinstance(yearly, dict) else (yearly.model_dump() if hasattr(yearly, "model_dump") else {})
+        balance = balance if isinstance(balance, dict) else (balance.model_dump() if hasattr(balance, "model_dump") else {})
         shopping_lists = shopping_lists if isinstance(shopping_lists, list) else []
         personal_offers = personal_offers if isinstance(personal_offers, list) else []
         favorite_stores = favorite_stores if isinstance(favorite_stores, list) else []
@@ -247,7 +260,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 }
 
         # Robust parsing av timeline och poängtrappa
-        timeline = timeline if isinstance(timeline, dict) else {}
+        timeline = timeline if isinstance(timeline, dict) else (timeline.model_dump() if hasattr(timeline, "model_dump") else {})
         bonus_info: dict[str, Any] = {
             "next_level_kr": 0.0,
             "bonus_timeline": timeline,
@@ -282,7 +295,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # --- Add bonus_info fields expected by sensors ---
         # bonus_earned_last_12_months (monetary from yearly summary)
-        bonus_info["bonus_earned_last_12_months"] = yearly.get("monetaryEarnings", 0)
+        bonus_info["bonus_earned_last_12_months"] = yearly.get("monetaryEarnings", 0) if isinstance(yearly, dict) else (getattr(yearly, "monetary_earnings", 0) if hasattr(yearly, "monetary_earnings") else 0)
 
         # points_earned_last_12_months (sum of points from point_groupings)
         bonus_info["points_earned_last_12_months"] = sum(
@@ -338,7 +351,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             bonus_info["progress_to_next_bonus_level"] = 0
 
         # total_savings_last_12_months (same as bonus_earned_last_12_months)
-        bonus_info["total_savings_last_12_months"] = yearly.get("monetaryEarnings", 0)
+        bonus_info["total_savings_last_12_months"] = yearly.get("monetaryEarnings", 0) if isinstance(yearly, dict) else (getattr(yearly, "monetary_earnings", 0) if hasattr(yearly, "monetary_earnings") else 0)
 
         # member_price_savings_last_12_months (from point_groupings type 3 - member prices)
         bonus_info["member_price_savings_last_12_months"] = point_groups.get(3, {}).get("monetary", 0)
