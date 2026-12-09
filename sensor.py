@@ -363,10 +363,7 @@ class CoopProgressToNextLevelSensor(CoordinatorEntity, SensorEntity):
         """Return the state of the sensor."""
         if not self.coordinator.data:
             return None
-        next_level = self.coordinator.data.get("next_bonus_level")
-        if next_level:
-            return next_level.get("percentage")
-        return None
+        return self.coordinator.data.get("progress_to_next_bonus_level")
 
 
 class CoopPointsExpiringSoonSensor(CoordinatorEntity, SensorEntity):

@@ -250,7 +250,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         personal_offers = personal_offers if isinstance(personal_offers, list) else []
         favorite_stores = favorite_stores if isinstance(favorite_stores, list) else []
 
-        point_groupings = yearly.get("pointGroupings") or []
+        point_groupings = yearly.get("point_groupings") or []
         point_groups: dict[Any, dict[str, Any]] = {}
         for group in point_groupings:
             if isinstance(group, dict):
@@ -278,12 +278,12 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if active_level:
             try:
                 bonus_info["next_level_kr"] = float(
-                    active_level.get("amountRemaining", 0.0)
+                    active_level.get("amount_remaining", 0.0)
                 )
             except (TypeError, ValueError):
                 bonus_info["next_level_kr"] = 0.0
         else:
-            progress_monetary_str = timeline.get("bonusProgressMonetary") or ""
+            progress_monetary_str = timeline.get("bonus_progress_monetary") or ""
             if isinstance(progress_monetary_str, str):
                 kr_match = re.search(
                     r"(\d+(?:[\.,]\d+)?)\s*kr", progress_monetary_str, re.IGNORECASE
@@ -298,7 +298,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # --- Add bonus_info fields expected by sensors ---
         # bonus_earned_last_12_months (monetary from yearly summary)
-        bonus_info["bonus_earned_last_12_months"] = yearly.get("monetaryEarnings", 0) if isinstance(yearly, dict) else (getattr(yearly, "monetary_earnings", 0) if hasattr(yearly, "monetary_earnings") else 0)
+        bonus_info["bonus_earned_last_12_months"] = yearly.get("monetary_earnings", 0)
 
         # points_earned_last_12_months (sum of points from point_groupings)
         bonus_info["points_earned_last_12_months"] = sum(
@@ -310,10 +310,10 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if active_level:
             current_level = {
                 "label": active_level.get("label"),
-                "amount_required": float(active_level.get("amountRequired", 0)),
-                "amount_remaining": float(active_level.get("amountRemaining", 0)),
+                "amount_required": float(active_level.get("amount_required", 0)),
+                "amount_remaining": float(active_level.get("amount_remaining", 0)),
                 "percentage": float(active_level.get("percentage", 0)),
-                "monetary_earnings": float(active_level.get("monetaryEarnings", 0)),
+                "monetary_earnings": float(active_level.get("monetary_earnings", 0)),
             }
         bonus_info["current_bonus_level"] = current_level
 
@@ -322,23 +322,23 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         current_amount_required = 0.0
         if active_level:
             try:
-                current_amount_required = float(active_level.get("amountRequired", 0.0))
+                current_amount_required = float(active_level.get("amount_required", 0.0))
             except (TypeError, ValueError):
                 current_amount_required = 0.0
         for lvl in levels:
             if not isinstance(lvl, dict) or lvl.get("current"):
                 continue
             try:
-                lvl_amount_required = float(lvl.get("amountRequired", 0.0))
+                lvl_amount_required = float(lvl.get("amount_required", 0.0))
             except (TypeError, ValueError):
                 continue
             if lvl_amount_required > current_amount_required:
                 next_level = {
                     "label": lvl.get("label"),
                     "amount_required": lvl_amount_required,
-                    "amount_remaining": float(lvl.get("amountRemaining", 0.0)),
+                    "amount_remaining": float(lvl.get("amount_remaining", 0.0)),
                     "percentage": float(lvl.get("percentage", 0.0)),
-                    "monetary_earnings": float(lvl.get("monetaryEarnings", 0.0)),
+                    "monetary_earnings": float(lvl.get("monetary_earnings", 0.0)),
                 }
                 break
         bonus_info["next_bonus_level"] = next_level
@@ -354,7 +354,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             bonus_info["progress_to_next_bonus_level"] = 0
 
         # total_savings_last_12_months (same as bonus_earned_last_12_months)
-        bonus_info["total_savings_last_12_months"] = yearly.get("monetaryEarnings", 0) if isinstance(yearly, dict) else (getattr(yearly, "monetary_earnings", 0) if hasattr(yearly, "monetary_earnings") else 0)
+        bonus_info["total_savings_last_12_months"] = yearly.get("monetary_earnings", 0)
 
         # member_price_savings_last_12_months (from point_groupings type 3 - member prices)
         bonus_info["member_price_savings_last_12_months"] = point_groups.get(3, {}).get("monetary", 0)
@@ -389,7 +389,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
 
         data = {
-            "total_kr": yearly.get("monetaryEarnings", 0),
+            "total_kr": yearly.get("monetary_earnings", 0),
             "total_points": sum(
                 g.get("points", 0) for g in point_groupings if isinstance(g, dict)
             ),
