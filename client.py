@@ -15,7 +15,6 @@ from coop_api import (
     Store,
     StoreInfo,
 )
-from coop_api.exceptions import CoopAPIError, CoopAuthError
 
 _LOGGER = logging.getLogger(__name__)
 
