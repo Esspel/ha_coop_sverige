@@ -5,6 +5,7 @@
 
 En komplett och kraftfull Home Assistant-integration för **Coop Sverige**. Integrationen ger dig full koll på dina **bonussaldon och medlemsrabatter**, integrerar Coops digitala **inköpslistor** (direkt i Home Assistants Todo-plattform samt via ett eget Lovelace-kort), visar **personliga medlemserbjudanden**, **butikserbjudanden**, **butiksinformation**, samt erbjuder **receptsökning** och **köphistorik**.
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Esspel&repository=ha_coop_sverige&category=integration)
 ---
 
 ## 🌟 Funktioner
