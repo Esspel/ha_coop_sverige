@@ -1,0 +1,33 @@
+# Coop Sverige for Home Assistant (ha_coop_sverige)
+
+> Unofficial Home Assistant custom integration (HACS) for Coop Sverige (Coop Sweden). Connects Coop's digital grocery ecosystem to Home Assistant with native Todo shopping lists, loyalty bonus tracking, personal member offers, weekly store deals, store opening hours, purchase history, recipe search, and custom Lovelace cards.
+
+## Key Facts
+- **Domain:** `ha_coop_sverige`
+- **Installation:** HACS (Custom Repository -> Integration) or manual copy to `<config>/custom_components/ha_coop_sverige`
+- **Authentication:** Requires `.AspNetCore.Cookies` session cookie from `coop.se`
+- **Update Interval:** Configurable (10–120 minutes, default 30 minutes)
+- **Language / Region:** Sweden (`sv`), Swedish store sorting departments and units (`st`, `kg`, `g`, `l`, `dl`, `pkt`)
+
+## Core Capabilities & Entities
+1. **Shopping Lists (Native Todo Platform + Custom Card)**
+   - Syncs Coop shopping lists as native Home Assistant `todo` entities (e.g., `todo.coop_inkopslista`) with two-way sync and natural language parsing (e.g., `"2 st Mjölk (Mejeri)"`).
+   - Sensor: `Coop Inköpslistor` (list count).
+   - Custom Lovelace Card: `custom:coop-shopping-list-card` (`/ha_coop_sverige_static/coop.js`).
+2. **Personal Member Offers (Personal Offers API)**
+   - Sensor: `Aktiva personliga erbjudanden` (active targeted discounts count, exposing full offer details and EAN barcodes in `personal_offers` and `active_offers` attributes).
+3. **Store Info & Weekly Store Deals (Store & Offers API)**
+   - Sensors: `Coop Butik` (selected/favorite/nearest store) and `Coop Butikserbjudanden` (active store campaign count with `deals`/`offers` attributes).
+4. **Coop Loyalty Bonus, Points & Purchase History**
+   - Sensors (12-month rolling): `Totalt sparat (12 mån)`, `Intjänad bonus (12 mån)`, `Medlemsrabatter (12 mån)`, `Extrabonus (12 mån)`, `Nästa nivå (kr)`, plus optional disabled point sensors (`Total Bonus (poäng)`, `Månadsbonus (poäng)`, `Medlemspriser (poäng)`, `Extrabonus (poäng)`).
+5. **Recipe Search**
+   - Custom Lovelace Card: `custom:coop-recipe-search-card` (`/ha_coop_sverige_static/coop-recipes.js`).
+
+## Home Assistant Services (Actions)
+- **Shopping Lists:** `ha_coop_sverige.add_item`, `ha_coop_sverige.update_item`, `ha_coop_sverige.delete_item`, `ha_coop_sverige.clear_completed`, `ha_coop_sverige.create_shopping_list`, `ha_coop_sverige.delete_shopping_list`, `ha_coop_sverige.get_shopping_lists`
+- **Offers:** `ha_coop_sverige.get_personal_offers`, `ha_coop_sverige.activate_offer`, `ha_coop_sverige.add_offer_to_shopping_list`
+- **Stores:** `ha_coop_sverige.get_store_info`, `ha_coop_sverige.get_store_offers`
+- **Recipes & History:** `ha_coop_sverige.search_recipes`, `ha_coop_sverige.get_purchase_history`
+
+## Links
+- [README.md](https://github.com/Esspel/ha_coop_sverige/blob/main/README.md): Full installation guide, cookie extraction steps, Lovelace YAML examples, and service documentation.
