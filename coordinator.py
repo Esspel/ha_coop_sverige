@@ -23,6 +23,18 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def _to_float(value: Any, default: float = 0.0) -> float:
+    if value in (None, ""):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        try:
+            return float(str(value).replace("\xa0", "").replace(" ", "").replace(",", "."))
+        except (TypeError, ValueError):
+            return default
+
+
 class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """DataUpdateCoordinator for Coop Sverige."""
 
@@ -55,9 +67,10 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Fetch data from Coop APIs."""
         # 1. Fetch core loyalty data
         try:
-            balance = await self.api_client.get_loyalty_balance()
-            yearly = await self.api_client.get_loyalty_summary_yearly()
-            timeline = await self.api_client.get_loyalty_timeline()
+            yearly, timeline = await asyncio.gather(
+                self.api_client.get_loyalty_summary_yearly(),
+                self.api_client.get_loyalty_timeline(),
+            )
         except CoopAuthError as e:
             _LOGGER.error("Coop authentication failed (cookie expired): %s", e)
             raise ConfigEntryAuthFailed(f"Authentication failed: {e}") from e
@@ -82,34 +95,35 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
             _LOGGER.warning("Failed to fetch shopping lists: %s", e)
 
-        # 3. Fetch personal member offers
-        # (first without storeList so they work even without a store;
-        #  refetched with storeList once a store ledger is known)
+        # 3. Fetch personal member offers (skipped when a manual store
+        # ledger is known - the store-scoped refetch below covers it)
         personal_offers: list[dict[str, Any]] = []
         store_ledger: str | int | None = None
-        try:
-            raw_offers = await self.api_client.get_personal_offers()
-            if isinstance(raw_offers, list):
-                personal_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_offers]  # type: ignore[assignment,misc]
-            elif isinstance(raw_offers, dict):
-                personal_offers = (
-                    raw_offers.get("offerPropositions")
-                    or raw_offers.get("offers")
-                    or raw_offers.get("personalOffers")
-                    or raw_offers.get("items")
-                    or []
-                )
-        except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
-            _LOGGER.warning("Failed to fetch personal offers: %s", e)
+        manual_ledger = self.config_entry.options.get(
+            CONF_STORE_LEDGER_ACCOUNT
+        ) or self.config_entry.data.get(CONF_STORE_LEDGER_ACCOUNT)
+        if manual_ledger:
+            store_ledger = str(manual_ledger).strip()
+        if not manual_ledger:
+            try:
+                raw_offers = await self.api_client.get_personal_offers()
+                if isinstance(raw_offers, list):
+                    personal_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in raw_offers]  # type: ignore[assignment,misc]
+                elif isinstance(raw_offers, dict):
+                    personal_offers = (
+                        raw_offers.get("offerPropositions")
+                        or raw_offers.get("offers")
+                        or raw_offers.get("personalOffers")
+                        or raw_offers.get("items")
+                        or []
+                    )
+            except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
+                _LOGGER.warning("Failed to fetch personal offers: %s", e)
 
         # 4. Fetch favorite stores or manually configured store ledger account
         favorite_stores: list[dict[str, Any]] = []
         primary_store_info: dict[str, Any] = {}
         primary_store_offers: list[dict[str, Any]] = []
-
-        manual_ledger = self.config_entry.options.get(
-            CONF_STORE_LEDGER_ACCOUNT
-        ) or self.config_entry.data.get(CONF_STORE_LEDGER_ACCOUNT)
 
         try:
             if manual_ledger:
@@ -235,14 +249,13 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         or raw_offers.get("items")
                         or []
                     )
-            except Exception as e:  # noqa: BLE001
+            except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
                 _LOGGER.debug(
                     "Could not refetch personal offers with storeList: %s", e
                 )
 
         # Robust hantering av svarstyper
         yearly = yearly if isinstance(yearly, dict) else (yearly.model_dump() if hasattr(yearly, "model_dump") else {})
-        balance = balance if isinstance(balance, dict) else (balance.model_dump() if hasattr(balance, "model_dump") else {})
         shopping_lists = shopping_lists if isinstance(shopping_lists, list) else []
         personal_offers = personal_offers if isinstance(personal_offers, list) else []
         favorite_stores = favorite_stores if isinstance(favorite_stores, list) else []
@@ -273,12 +286,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             None,
         )
         if active_level:
-            try:
-                bonus_info["next_level_kr"] = float(
-                    active_level.get("amount_remaining", 0.0)
-                )
-            except (TypeError, ValueError):
-                bonus_info["next_level_kr"] = 0.0
+            bonus_info["next_level_kr"] = _to_float(active_level.get("amount_remaining"))
         else:
             progress_monetary_str = timeline.get("bonus_progress_monetary") or ""
             if isinstance(progress_monetary_str, str):
@@ -307,10 +315,10 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if active_level:
             current_level = {
                 "label": active_level.get("label"),
-                "amount_required": float(active_level.get("amount_required", 0)),
-                "amount_remaining": float(active_level.get("amount_remaining", 0)),
-                "percentage": float(active_level.get("percentage", 0)),
-                "monetary_earnings": float(active_level.get("monetary_earnings", 0)),
+                "amount_required": _to_float(active_level.get("amount_required")),
+                "amount_remaining": _to_float(active_level.get("amount_remaining")),
+                "percentage": _to_float(active_level.get("percentage")),
+                "monetary_earnings": _to_float(active_level.get("monetary_earnings")),
             }
         bonus_info["current_bonus_level"] = current_level
 
@@ -318,30 +326,26 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         next_level = None
         current_amount_required = 0.0
         if active_level:
-            try:
-                current_amount_required = float(active_level.get("amount_required", 0.0))
-            except (TypeError, ValueError):
-                current_amount_required = 0.0
+            current_amount_required = _to_float(active_level.get("amount_required"))
         for lvl in levels:
             if not isinstance(lvl, dict) or lvl.get("current"):
                 continue
-            try:
-                lvl_amount_required = float(lvl.get("amount_required", 0.0))
-            except (TypeError, ValueError):
+            lvl_amount_required = _to_float(lvl.get("amount_required"))
+            if lvl.get("amount_required") in (None, ""):
                 continue
             if lvl_amount_required > current_amount_required:
                 next_level = {
                     "label": lvl.get("label"),
                     "amount_required": lvl_amount_required,
-                    "amount_remaining": float(lvl.get("amount_remaining", 0.0)),
-                    "percentage": float(lvl.get("percentage", 0.0)),
-                    "monetary_earnings": float(lvl.get("monetary_earnings", 0.0)),
+                    "amount_remaining": _to_float(lvl.get("amount_remaining")),
+                    "percentage": _to_float(lvl.get("percentage")),
+                    "monetary_earnings": _to_float(lvl.get("monetary_earnings")),
                 }
                 break
         bonus_info["next_bonus_level"] = next_level
 
-        # points_expiring_soon (not available from API, default to 0)
-        bonus_info["points_expiring_soon"] = 0
+        # points_expiring_soon not provided by API -> unknown (None), not fake 0
+        bonus_info["points_expiring_soon"] = None
 
         # progress_to_next_bonus_level (percentage to next level)
         next_level = bonus_info.get("next_bonus_level")
@@ -409,7 +413,3 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
 
         return data
-
-
-# Backwards compatibility alias
-CoopBonusCoordinator = CoopCoordinator

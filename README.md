@@ -43,7 +43,7 @@ En komplett och kraftfull Home Assistant-integration för **Coop Sverige**. Inte
 
 ### 🏪 3. Butiksinformation & Butikserbjudanden (Store & Offers API)
 - **Sensor – Favoritbutik**: `Coop Butik` visar namnet på din valda Coop-butik (antingen manuellt angivet reskontranummer, din sparade favoritbutik eller närmaste butik baserat på Home Assistants position).
-- **Sensor – Butikserbjudanden**: `Coop Butikserbjudanden` visar antal aktiva kampanjer i vald butik samt exponerar strukturerade erbjudanden i attributen `deals`, `offers`, `active_offers` och `personal_offers`.
+- **Sensor – Butikserbjudanden**: `Coop Butikserbjudanden` visar antal aktiva kampanjer i vald butik samt exponerar strukturerade erbjudanden i attributet `deals`.
 - **Åtgärder med svarsdata**:
   - `ha_coop_sverige.get_store_info`: Hämta full butiksinformation, ordinarie och avvikande öppettider (helgdagar) samt serviceutbud för valfri Coop-butik baserat på reskontranummer (eller din favoritbutik).
   - `ha_coop_sverige.get_store_offers`: Hämta alla aktuella kampanjer, varugrupper och extrapriser för vald butik.
@@ -57,7 +57,6 @@ Spåra ditt medlemskap och dina intjänade poäng/kronor:
 - **Medlemsrabatter (12 mån)** (`kr`) – Hur mycket du sparat genom medlemspriser.
 - **Extrabonus (12 mån)** (`kr`) – Tilläggsbonusar och kampanjbelöningar.
 - **Nästa nivå (kr)** – Hur mycket du har kvar att handla för till nästa bonusnivå (med bonusstege i attribut).
-- **Senaste inloggning** & **Medlems-ID**.
 - **Poängsensorer** *(avstängda som standard, kan aktiveras i Home Assistant)*: `Total Bonus (poäng)`, `Månadsbonus (poäng)`, `Medlemspriser (poäng)` och `Extrabonus (poäng)`.
 - **Åtgärd med svarsdata**: `ha_coop_sverige.get_purchase_history` hämtar månatlig sammanställning över poänggrundande köp och transaktioner.
 
@@ -132,7 +131,7 @@ filter:
     {% set offers = state_attr('sensor.coop_sverige_aktiva_personliga_erbjudanden', 'active_offers') or [] %}
     {% set ns = namespace(cards=[]) %}
     {% for item in offers %}
-      {% set offer = item.get('offer', {}) %}
+      {% set offer = item %}
       {% set title = (offer.get('heading') or offer.get('name') or 'Personligt erbjudande') | trim %}
       {% set desc_header = offer.get('descriptionHeader', '') | trim %}
       {% set description = offer.get('descriptionBody', '') | trim %}

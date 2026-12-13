@@ -1,3 +1,5 @@
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 class CoopShoppingListCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
@@ -116,8 +118,8 @@ class CoopShoppingListCard extends HTMLElement {
       const attrs = e.attributes || {};
       // Check for integration attribute first (most reliable)
       if (attrs.integration === 'ha_coop_sverige') return true;
-      // Check for shopping list ID attributes
-      if (attrs.shopping_list_id || attrs.list_id || attrs.id) return true;
+      // Check for shopping list ID attributes (not bare id - other todo lists have one too)
+      if (attrs.shopping_list_id || attrs.list_id) return true;
       if (e.entity_id.includes('coop')) return true;
       // Also check friendly name
       const fn = (attrs.friendly_name || '').toLowerCase();
@@ -145,8 +147,8 @@ class CoopShoppingListCard extends HTMLElement {
 
     selector.innerHTML = lists
       .map(
-        (l) => `<option value="${l.entity_id}" ${l.entity_id === currentVal ? 'selected' : ''}>
-          ${l.attributes.friendly_name || l.entity_id}
+        (l) => `<option value="${_esc(l.entity_id)}" ${l.entity_id === currentVal ? 'selected' : ''}>
+          ${_esc(l.attributes.friendly_name || l.entity_id)}
         </option>`
       )
       .join('');
@@ -186,7 +188,7 @@ class CoopShoppingListCard extends HTMLElement {
         const isCompleted = item.status === 'completed';
         const qtyStr = item.quantity ? `${item.quantity} ` : '';
         const unitStr = item.unit ? `${item.unit} ` : '';
-        const categoryDisplay = item.placement ? ` <span class="item-category">${item.placement}</span>` : '';
+        const categoryDisplay = item.placement ? ` <span class="item-category">${_esc(item.placement)}</span>` : '';
 
         // Is this item an erbjudande (offer)? Match external/offer identifier.
         const offerIdentifier = item.external_id || item.externalIngredientId || item.offerIdentifier || '';
@@ -202,17 +204,17 @@ class CoopShoppingListCard extends HTMLElement {
             const id = o._offerType === 'store' ? (o.id || o.productId || o.identifier || '') : (o.identifier || o.id || '');
             return id && String(id) === String(offerIdentifier);
           });
-          const img = offer && (offer.image_url || offer.image) ? `<img src="${offer.image_url || offer.image}" class="item-offer-img">` : '';
-          const title = offer ? (o._offerType === 'store' ? (o.title || o.name || '') : (o.title || o.name || '')) : '';
+          const img = offer && (offer.image_url || offer.image) ? `<img src="${_esc(offer.image_url || offer.image)}" class="item-offer-img">` : '';
+          const title = offer ? (offer.title || offer.name || '') : '';
           offerBadge = `<span class="item-offer-badge">Erbjudande</span>`;
-          offerInfo = `${img}<span class="item-offer-info">${title ? title : 'Erbjudande'}</span>`;
+          offerInfo = `${img}<span class="item-offer-info">${_esc(title ? title : 'Erbjudande')}</span>`;
         }
 
         return `
           <div class="item-row ${isCompleted ? 'completed' : ''} ${isOffer ? 'item-is-offer' : ''}">
             <label class="item-label">
               <input type="checkbox" ${isCompleted ? 'checked' : ''} data-idx="${idx}" class="item-checkbox">
-              <span>${qtyStr}${unitStr}${item.summary || item.name || ''}${categoryDisplay}</span>
+              <span>${_esc(qtyStr)}${_esc(unitStr)}${_esc(item.summary || item.name || '')}${categoryDisplay}</span>
               ${offerBadge}
             </label>
             <div class="item-actions">
@@ -262,13 +264,13 @@ class CoopShoppingListCard extends HTMLElement {
     if (unit === null) return;
 
     const listEntity = this._hass.states[this.currentListEntityId];
-    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || this._listId || listEntity.attributes.friendly_name;
+    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name;
 
     await this._hass.callService('ha_coop_sverige', 'update_item', {
       list_id: String(listId),
-      product_id: item.id || item.summary,
+      product_id: String(item.id || ''),
       name: name,
-      quantity: qtyNum,
+      quantity: String(qtyNum),
       unit: unit,
       is_checked: item.status === 'completed',
     });
@@ -283,11 +285,11 @@ class CoopShoppingListCard extends HTMLElement {
     if (!name || !this.currentListEntityId) return;
 
     const listEntity = this._hass.states[this.currentListEntityId];
-    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || this._listId || listEntity.attributes.friendly_name;
+    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name;
 
     const payload = {
       name: name,
-      quantity: qtyInput.value || 1,
+      quantity: qtyInput.value || "1",
       unit: unitSelect.value || '',
     };
     if (listId) payload.list_id = String(listId);
@@ -345,7 +347,7 @@ class CoopShoppingListCard extends HTMLElement {
           ? ''
           : (status === '4' ? ' (ej aktiverat)' : '');
         const typeTag = isStore ? ' [Butik]' : ' [Personligt]';
-        return `<option value="${identifier}" data-type="${o._offerType}" ${String(identifier) === String(currentVal) ? 'selected' : ''}>${name}${tag}${typeTag}</option>`;
+        return `<option value="${_esc(identifier)}" data-type="${_esc(o._offerType)}" ${String(identifier) === String(currentVal) ? 'selected' : ''}>${_esc(name)}${_esc(tag)}${_esc(typeTag)}</option>`;
       })
       .join('');
   }
@@ -359,9 +361,8 @@ class CoopShoppingListCard extends HTMLElement {
     const listId = listEntity ? (listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name) : null;
 
     if (offerType === 'store') {
-      // Store offers need to be activated first
-      await this._hass.callService('ha_coop_sverige', 'activate_offer', { offer_identifier: String(offerId) });
-      // Then add to shopping list
+      // Store offers cannot be activated via activate_offer (personal offers only);
+      // just try adding them to the list.
       if (listId) {
         await this._hass.callService('ha_coop_sverige', 'add_offer_to_shopping_list', { offer_identifier: String(offerId), list_id: String(listId) });
       }
@@ -378,12 +379,12 @@ class CoopShoppingListCard extends HTMLElement {
 
   async _toggleItem(item) {
     const listEntity = this._hass.states[this.currentListEntityId];
-    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || this._listId || listEntity.attributes.friendly_name;
+    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name;
     const isCompleted = item.status === 'completed';
 
     await this._hass.callService('ha_coop_sverige', 'update_item', {
       list_id: String(listId),
-      product_id: item.id || item.summary,
+      product_id: String(item.id || ''),
       is_checked: !isCompleted,
     });
   }
@@ -391,11 +392,11 @@ class CoopShoppingListCard extends HTMLElement {
   async _deleteItem(item) {
     if (!confirm(`Ta bort "${item.summary || item.name}"?`)) return;
     const listEntity = this._hass.states[this.currentListEntityId];
-    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || this._listId || listEntity.attributes.friendly_name;
+    const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || listEntity.attributes.friendly_name;
 
     await this._hass.callService('ha_coop_sverige', 'delete_item', {
       list_id: String(listId),
-      product_id: item.id || item.summary,
+      product_id: String(item.id || ''),
     });
   }
 

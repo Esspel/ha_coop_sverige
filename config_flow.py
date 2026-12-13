@@ -18,12 +18,12 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-def _get_user_schema(
+def _get_schema(
     default_cookie: str = "",
     default_store: str = "",
     default_interval: int = DEFAULT_SCAN_INTERVAL,
 ) -> vol.Schema:
-    """Schema for initial setup."""
+    """Schema for user, reauth and options flows."""
     return vol.Schema(
         {
             vol.Required(CONF_SESSION_COOKIE, default=default_cookie): selector(
@@ -46,36 +46,8 @@ def _get_user_schema(
     )
 
 
-def _get_options_schema(
-    default_cookie: str = "",
-    default_store: str = "",
-    default_interval: int = DEFAULT_SCAN_INTERVAL,
-) -> vol.Schema:
-    """Schema for options flow."""
-    return vol.Schema(
-        {
-            vol.Required(CONF_SESSION_COOKIE, default=default_cookie): selector(
-                {"text": {"type": "password"}}
-            ),
-            vol.Optional(CONF_STORE_LEDGER_ACCOUNT, default=default_store): selector(
-                {"text": {"type": "text"}}
-            ),
-            vol.Optional(CONF_SCAN_INTERVAL, default=default_interval): selector(
-                {
-                    "number": {
-                        "min": 10,
-                        "max": 120,
-                        "step": 5,
-                        "unit_of_measurement": "minuter",
-                    }
-                }
-            ),
-        }
-    )
-
-
-async def _validate_cookie(hass, session_cookie: str) -> dict[str, Any]:
-    """Validate session cookie against Coop token endpoint using coop-api library."""
+async def _validate_cookie(hass, session_cookie: str) -> None:
+    """Validate session cookie via a public coop-api call."""
     from coop_api import CoopAsyncClient
     from coop_api.exceptions import CoopAuthError
 
@@ -86,12 +58,9 @@ async def _validate_cookie(hass, session_cookie: str) -> dict[str, Any]:
         subscription_key=None,  # Use default
     )
     try:
-        # Try to refresh token - this will validate the cookie
-        await client._async_refresh_token()
-        # If successful, return the token info
-        return {"email": "validated"}
-    except CoopAuthError:
-        raise ValueError("invalid_cookie")
+        await client.get_loyalty_balance()
+    except CoopAuthError as err:
+        raise ValueError("invalid_cookie") from err
     except Exception as e:
         _LOGGER.error("Cookie validation failed: %s", e)
         raise
@@ -115,9 +84,7 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             scan_interval = user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
 
             try:
-                result = await _validate_cookie(self.hass, session_cookie)
-                email = result.get("email", "Okänd")
-                name = f"Coop Sverige ({email})"
+                await _validate_cookie(self.hass, session_cookie)
             except ValueError:
                 errors["base"] = "invalid_cookie"
             except Exception as e:  # noqa: BLE001
@@ -126,7 +93,7 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             if not errors:
                 return self.async_create_entry(
-                    title=name,
+                    title="Coop Sverige",
                     data={
                         CONF_SESSION_COOKIE: session_cookie,
                         CONF_STORE_LEDGER_ACCOUNT: store_ledger,
@@ -136,7 +103,45 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_get_user_schema(),
+            data_schema=_get_schema(),
+            errors=errors,
+        )
+
+    async def _async_reauth(
+        self, step_id: str, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        conf_entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+
+        if user_input is not None:
+            session_cookie = user_input[CONF_SESSION_COOKIE].strip()
+            try:
+                await _validate_cookie(self.hass, session_cookie)
+            except ValueError:
+                errors["base"] = "invalid_cookie"
+            except Exception:  # noqa: BLE001
+                errors["base"] = "cannot_connect"
+
+            if not errors and conf_entry:
+                # Options cookie would shadow data on next setup
+                # (__init__ prefers options), so drop it there too.
+                new_options = {
+                    k: v
+                    for k, v in conf_entry.options.items()
+                    if k != CONF_SESSION_COOKIE
+                }
+                self.hass.config_entries.async_update_entry(
+                    conf_entry, options=new_options
+                )
+                return self.async_update_reload_and_abort(
+                    conf_entry,
+                    data_updates={CONF_SESSION_COOKIE: session_cookie},
+                )
+
+        cookie = conf_entry.data.get(CONF_SESSION_COOKIE, "") if conf_entry else ""
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=_get_schema(default_cookie=cookie),
             errors=errors,
         )
 
@@ -144,63 +149,13 @@ class CoopConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Dialog to enter new session cookie during reauth."""
-        errors: dict[str, str] = {}
-        conf_entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-
-        if user_input is not None:
-            session_cookie = user_input[CONF_SESSION_COOKIE].strip()
-
-            try:
-                result = await _validate_cookie(self.hass, session_cookie)
-                result.get("email", "")
-            except ValueError:
-                errors["base"] = "invalid_cookie"
-            except Exception:  # noqa: BLE001
-                errors["base"] = "cannot_connect"
-
-            if not errors and conf_entry:
-                return self.async_update_reload_and_abort(
-                    conf_entry,
-                    data_updates={CONF_SESSION_COOKIE: session_cookie},
-                )
-
-        cookie = conf_entry.data.get(CONF_SESSION_COOKIE, "") if conf_entry else ""
-        return self.async_show_form(
-            step_id="reauth",
-            data_schema=_get_user_schema(default_cookie=cookie),
-            errors=errors,
-        )
+        return await self._async_reauth("reauth", user_input)
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Confirm reauth."""
-        errors: dict[str, str] = {}
-        conf_entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-
-        if user_input is not None:
-            session_cookie = user_input[CONF_SESSION_COOKIE].strip()
-
-            try:
-                result = await _validate_cookie(self.hass, session_cookie)
-                result.get("email", "")
-            except ValueError:
-                errors["base"] = "invalid_cookie"
-            except Exception:  # noqa: BLE001
-                errors["base"] = "cannot_connect"
-
-            if not errors and conf_entry:
-                return self.async_update_reload_and_abort(
-                    conf_entry,
-                    data_updates={CONF_SESSION_COOKIE: session_cookie},
-                )
-
-        cookie = conf_entry.data.get(CONF_SESSION_COOKIE, "") if conf_entry else ""
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=_get_user_schema(default_cookie=cookie),
-            errors=errors,
-        )
+        return await self._async_reauth("reauth_confirm", user_input)
 
 
 class CoopOptionsFlowHandler(config_entries.OptionsFlow):
@@ -220,8 +175,7 @@ class CoopOptionsFlowHandler(config_entries.OptionsFlow):
             scan_interval = user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
 
             try:
-                result = await _validate_cookie(self.hass, session_cookie)
-                result.get("email", "")
+                await _validate_cookie(self.hass, session_cookie)
             except ValueError:
                 errors["base"] = "invalid_cookie"
             except Exception:  # noqa: BLE001
@@ -248,14 +202,10 @@ class CoopOptionsFlowHandler(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=_get_options_schema(
+            data_schema=_get_schema(
                 default_cookie=cookie,
                 default_store=store_ledger,
                 default_interval=int(scan_interval),
             ),
             errors=errors,
         )
-
-
-CoopBonusConfigFlow = CoopConfigFlow
-CoopBonusOptionsFlowHandler = CoopOptionsFlowHandler

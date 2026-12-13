@@ -70,21 +70,6 @@
       "butiks_erbjudanden": {
         "name": "Butikserbjudanden"
       },
-      "last_login": {
-        "name": "Senaste inloggning"
-      },
-      "member_id": {
-        "name": "Medlems-ID"
-      },
-      "active_personal_offers": {
-        "name": "Aktiva personliga erbjudanden"
-      },
-      "shopping_lists": {
-        "name": "Inköpslistor"
-      },
-      "store_offers": {
-        "name": "Butikserbjudanden"
-      },
       "coop_butik": {
         "name": "Coop Butik"
       },

@@ -5,14 +5,10 @@
   "documentation": "https://github.com/Esspel/ha_coop_sverige",
   "issue_tracker": "https://github.com/Esspel/ha_coop_sverige/issues",
   "dependencies": ["http", "frontend"],
-  "requirements": ["git+https://github.com/Esspel/coop-api@main#egg=coop-api"],
+  "requirements": ["git+https://github.com/Esspel/coop-api@2504137ae7d337ab7a8ec2619e340b825c8009ca#egg=coop-api"],
   "codeowners": [
     "@esspel"
   ],
   "config_flow": true,
-  "iot_class": "cloud_polling",
-  "frontend": {
-    "include_components": [],
-    "config": []
-  }
+  "iot_class": "cloud_polling"
 }

@@ -21,12 +21,12 @@ OLD_SENSOR_MIGRATION = {
     # The new sensors use entry_id as prefix with translation_key-like names (Swedish)
     "total_kr": "intjanad_bonus_12_man",
     "total_points": "intjanad_bonus_poang_12_man",
-    "monthly_bonus_kr": "monthly_bonus_kr",
-    "monthly_bonus_points": "monthly_bonus_points",
+    "monthly_bonus_kr": "manadsbonus",
+    "monthly_bonus_points": "manadsbonus_poang",
     "member_prices_kr": "medlemsrabatter_12_man",
-    "member_prices_points": "medlemsrabatter_12_man",  # Same data
+    "member_prices_points": "medlemsrabatter_poang",
     "extra_bonus_kr": "extrabonus_12_man",
-    "extra_bonus_points": "extra_bonus_points",
+    "extra_bonus_points": "extrabonus_poang",
     "next_level_kr": "nasta_bonus_niva",
     # Shopping list related
     "shopping_lists_summary": "inkopslistor",
@@ -85,9 +85,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Store coordinator for access
     hass.data[DOMAIN][entry.entry_id] = coordinator
     entry.runtime_data = coordinator
-
-   # Explicitly register member device in Home Assistant Device Registry
-    # Removed favoritbutik device registration as requested
 
     # Forward to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -150,5 +147,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
+        coordinator = hass.data[DOMAIN].pop(entry.entry_id, None)
+        if coordinator is not None:
+            try:
+                await coordinator.api_client.close()
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Failed to close Coop client on unload", exc_info=True)
     return unload_ok

@@ -1,3 +1,5 @@
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 class CoopRecipeSearchCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
@@ -62,7 +64,7 @@ class CoopRecipeSearchCard extends HTMLElement {
         data = data.getResponse();
       }
       if (!data || data.success === false) {
-        results.innerHTML = `<div class="recipe-item">${data && data.error ? 'Sökning misslyckades: ' + data.error : 'Sökning startad – vänta och försök igen'}</div>`;
+        results.innerHTML = `<div class="recipe-item">${_esc(data && data.error ? 'Sökning misslyckades: ' + data.error : 'Sökning startad – vänta och försök igen')}</div>`;
         return;
       }
       // handle_search_recipes returns {"success": true, "results": <api response>}
@@ -86,7 +88,7 @@ class CoopRecipeSearchCard extends HTMLElement {
         .slice(0, 20)
         .map(
           (r) =>
-            `<div class="recipe-item"><b>${r.name || r.title || 'Recept'}</b>${r.description ? '<br><small>' + r.description + '</small>' : ''}</div>`
+            `<div class="recipe-item"><b>${_esc(r.name || r.title || 'Recept')}</b>${r.description ? '<br><small>' + _esc(r.description) + '</small>' : ''}</div>`
         )
         .join('');
     } catch (err) {

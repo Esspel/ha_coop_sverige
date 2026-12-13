@@ -6,7 +6,6 @@ from typing import Any
 import aiohttp
 from coop_api import (
     CoopAsyncClient,
-    LoyaltyBalance,
     LoyaltySummary,
     LoyaltyTimeline,
     PersonalOffer,
@@ -51,81 +50,13 @@ class CoopAPIClient:
     # --- Recipes ---
     async def search_recipes(
         self, query: str = "", categories: list[str] | None = None
-    ) -> list[dict[str, Any]]:
+    ) -> dict[str, Any]:
         """Search recipes using public endpoint (no auth required)."""
         result = await self._client.search_recipes(query=query, categories=categories)
         raw = getattr(result, "raw", result)
-        if isinstance(raw, dict):
-            return raw.get("results", {}).get("items", [])
-        return []
-
-    async def get_recipe_by_id(self, recipe_id: int | str) -> dict[str, Any]:
-        """Get recipe by ID using public endpoint."""
-        result = await self._client.get_recipe_by_id(recipe_id)
-        if isinstance(result, dict):
-            return result
-        # If it's a RecipeDetail object, convert to dict
-        return result.model_dump() if hasattr(result, "model_dump") else {}
-
-    async def get_recipes_by_external_ids(
-        self, external_ids: list[int | str]
-    ) -> list[dict[str, Any]]:
-        """Get multiple recipes by external IDs using public endpoint."""
-        result = await self._client.get_recipes_by_external_ids(external_ids)
-        if isinstance(result, list):
-            return [
-                r.model_dump() if hasattr(r, "model_dump") else (r if isinstance(r, dict) else {})
-                for r in result
-            ]
-        return []
-
-    # --- Category and filter metadata ---
-    async def get_all_categories(self) -> list[str]:
-        """Get all categories."""
-        result = await self._client.search_recipes(query="")
-        raw = getattr(result, "raw", result)
-        facets_dict: dict[str, list[dict[str, Any]]] = {}
-        if isinstance(raw, dict):
-            facets = raw.get("results", {}).get("facets", [])
-            for facet in facets:
-                name = facet.get("name")
-                if name:
-                    facets_dict[name] = facet.get("values", [])
-        return [
-            c.get("value", "") for c in facets_dict.get("category", []) if c.get("value")
-        ]
-
-    async def get_filter_metadata(self) -> dict[str, list[str]]:
-        """Get filter metadata (categories, meal types, difficulties, special diets)."""
-        result = await self._client.search_recipes(query="")
-        raw = getattr(result, "raw", result)
-        facets_dict: dict[str, list[dict[str, Any]]] = {}
-        if isinstance(raw, dict):
-            facets = raw.get("results", {}).get("facets", [])
-            for facet in facets:
-                name = facet.get("name")
-                if name:
-                    facets_dict[name] = facet.get("values", [])
-        return {
-            "categories": [
-                c.get("value", "") for c in facets_dict.get("category", []) if c.get("value")
-            ],
-            "meal_types": [
-                c.get("value", "") for c in facets_dict.get("meal_type", []) if c.get("value")
-            ],
-            "difficulties": [
-                c.get("value", "") for c in facets_dict.get("difficulty", []) if c.get("value")
-            ],
-            "special_diets": [
-                c.get("value", "") for c in facets_dict.get("special_diet", []) if c.get("value")
-            ],
-        }
+        return raw if isinstance(raw, dict) else {}
 
     # --- Loyalty/Bonus ---
-    async def get_loyalty_balance(self) -> LoyaltyBalance:
-        """Get loyalty points balance (requires session cookie)."""
-        return await self._client.get_loyalty_balance()
-
     async def get_loyalty_summary_yearly(self) -> LoyaltySummary:
         """Get yearly loyalty summary (requires session cookie)."""
         return await self._client.get_loyalty_summary_yearly()
@@ -196,10 +127,6 @@ class CoopAPIClient:
             product_id=product_id,
         )
 
-    async def execute_shopping_list_actions(self, actions: list[dict[str, Any]]) -> Any:
-        """Execute action batch on shopping lists (requires session cookie)."""
-        return await self._client.execute_shopping_list_actions(actions)
-
     # --- Personal Offers ---
     async def get_personal_offers(
         self, store_ledger: str | int | None = None
@@ -209,11 +136,6 @@ class CoopAPIClient:
 
     async def activate_offer(self, identifier: str) -> dict[str, Any]:
         """Activate an offer (requires session cookie)."""
-        return await self._client.activate_offer(identifier)
-
-    async def deactivate_offer(self, identifier: str) -> dict[str, Any]:
-        """Deactivate an offer (requires session cookie)."""
-        # Same endpoint toggles the offer
         return await self._client.activate_offer(identifier)
 
     async def add_offer_to_shopping_list(
@@ -245,13 +167,6 @@ class CoopAPIClient:
     ) -> list[dict[str, Any]]:
         """Get sorting groups for a store."""
         return await self._client.get_sorting_groups(store_ledger_account_number)
-
-    # --- Store Offers ---
-    async def get_store_offers(self) -> list[dict[str, Any]]:
-        """Fetch store offers. This method needs store context in the new API."""
-        # The new API requires store ledger account number for offers
-        # This is a placeholder - actual implementation depends on use case
-        return []
 
     # --- Purchase History ---
     async def get_purchase_history(self, year: int, month: int) -> list[dict[str, Any]]:

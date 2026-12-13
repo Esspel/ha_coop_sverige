@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.todo import (
@@ -18,8 +17,8 @@ from homeassistant.components.todo import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import VALID_UNITS
@@ -108,28 +107,24 @@ async def async_setup_entry(
             # No lists from API - may use fallback; ensure we don't remove entities
             pass
 
-        # Remove entities for lists that no longer exist
+        # Remove entities for lists that no longer exist; once real
+        # lists appear the fallback placeholder goes away too.
         to_remove = []
         for lid in list(existing_list_ids):
             if lid == "default_fallback":
-                continue  # Keep fallback unless we have real lists
+                if current_ids:
+                    to_remove.append(lid)
+                continue
             if lid not in current_ids and current_lists:
                 to_remove.append(lid)
         for lid in to_remove:
             entity = entities_by_id.get(lid)
             if entity:
-                try:
-                    hass.async_create_task(entity.async_remove(force_remove=True))
-                except Exception:
-                    _LOGGER.debug("Failed to remove entity during list sync", exc_info=True)
+                hass.async_create_task(entity.async_remove())
             existing_list_ids.discard(lid)
             entities_by_id.pop(lid, None)
 
     entry.async_on_unload(coordinator.async_add_listener(_sync_lists))
-    # Also check periodically as requested
-    entry.async_on_unload(
-        async_track_time_interval(hass, lambda _: _sync_lists(), timedelta(minutes=1))
-    )
 
 
 class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
@@ -179,6 +174,8 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
 
         try:
             res = await self.coordinator.api_client.create_shopping_list("Inköpslista")
+            if hasattr(res, "model_dump"):
+                res = res.model_dump()
             if isinstance(res, dict):
                 new_id = str(
                     res.get("ID")
@@ -317,6 +314,13 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                         "unit": str(unit) if unit not in (None, "") else "",
                         "placement": str(placement),
                         "category": str(placement),
+                        "external_id": str(
+                            p.get("ExternalIngredientID")
+                            or p.get("externalIngredientID")
+                            or p.get("external_id")
+                            or p.get("offerIdentifier")
+                            or ""
+                        ),
                     }
                 )
             attrs["items"] = items
@@ -352,12 +356,15 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                 quantity = num_match.group(1).replace(",", ".")
                 name = num_match.group(2).strip()
 
-        await self.coordinator.api_client.add_item_to_shopping_list(
-            shopping_list_id=target_list_id,
-            name=name,
-            quantity=quantity,
-            unit=unit,
-        )
+        try:
+            await self.coordinator.api_client.add_item_to_shopping_list(
+                shopping_list_id=target_list_id,
+                name=name,
+                quantity=quantity,
+                unit=unit,
+            )
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Failed to add item to Coop list: {err}") from err
         await self.coordinator.async_request_refresh()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
@@ -386,15 +393,18 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
             item.summary if item.summary else existing_product.get("Name") or existing_product.get("name", "Vara")
         )
 
-        await self.coordinator.api_client.update_item_in_shopping_list(
-            shopping_list_id=target_list_id,
-            product_id=item.uid,
-            name=product_name,
-            unit=existing_product.get("Unit") or existing_product.get("unit"),
-            quantity=existing_product.get("Quantity") or existing_product.get("quantity"),
-            external_ingredient_id=existing_product.get("ExternalIngredientID") or existing_product.get("externalIngredientID"),
-            is_checked=is_checked,
-        )
+        try:
+            await self.coordinator.api_client.update_item_in_shopping_list(
+                shopping_list_id=target_list_id,
+                product_id=item.uid,
+                name=product_name,
+                unit=existing_product.get("Unit") or existing_product.get("unit"),
+                quantity=existing_product.get("Quantity") or existing_product.get("quantity"),
+                external_ingredient_id=existing_product.get("ExternalIngredientID") or existing_product.get("externalIngredientID"),
+                is_checked=is_checked,
+            )
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Failed to update item on Coop list: {err}") from err
         await self.coordinator.async_request_refresh()
 
     async def async_delete_todo_item(self, uid: str) -> None:
@@ -410,8 +420,11 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
         if not target_list_id:
             return
 
-        await self.coordinator.api_client.delete_item_from_shopping_list(
-            shopping_list_id=target_list_id,
-            product_id=uids,
-        )
+        try:
+            await self.coordinator.api_client.delete_item_from_shopping_list(
+                shopping_list_id=target_list_id,
+                product_id=uids,
+            )
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Failed to delete item from Coop list: {err}") from err
         await self.coordinator.async_request_refresh()

@@ -15,15 +15,10 @@ __all__ = [
 DOMAIN = "ha_coop_sverige"
 
 CONF_SESSION_COOKIE = "session_cookie"
-CONF_REFRESH_TOKEN = "refresh_token"
-CONF_EMAIL = "email"
-CONF_NAME = "name"
 CONF_SUB_KEY = "ocp_apim_subscription_key"
 CONF_STORE_LEDGER_ACCOUNT = "store_ledger_account"
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 30
-
-CLIENT_ID = "coopse_prod"
 
 # Supported Home Assistant platforms
 PLATFORMS = ["sensor", "todo"]
@@ -46,6 +41,8 @@ SERVICE_GET_PURCHASE_HISTORY = "get_purchase_history"
 
 # Attributes
 ATTR_ENTRY_ID = "entry_id"
+ATTR_LIST_ID = "list_id"
+ATTR_PRODUCT_ID = "product_id"
 ATTR_NAME = "name"
 ATTR_QUANTITY = "quantity"
 ATTR_UNIT = "unit"
