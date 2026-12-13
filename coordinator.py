@@ -105,8 +105,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # 4. Fetch favorite stores or manually configured store ledger account
         favorite_stores: list[dict[str, Any]] = []
         primary_store_info: dict[str, Any] = {}
-        primary_store_offers: dict[str, Any] = {}
-        primary_store_info: dict[str, Any] = {}  # type: ignore[no-redef]
+        primary_store_offers: list[dict[str, Any]] = []
 
         manual_ledger = self.config_entry.options.get(
             CONF_STORE_LEDGER_ACCOUNT
@@ -136,13 +135,11 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     }
 
                 try:
-                    primary_store_offers_list = await self.api_client.get_sorting_groups(
-                        manual_ledger_str
-                    )
-                    if isinstance(primary_store_offers_list, list):
-                        primary_store_offers = {i: item if isinstance(item, dict) else item.model_dump() for i, item in enumerate(primary_store_offers_list) if hasattr(item, "model_dump")}  # type: ignore[assignment,misc]
-                    else:
-                        primary_store_offers = {}
+                    offers_list = await self.api_client.get_sorting_groups(manual_ledger_str)
+                    if isinstance(offers_list, list):
+                        primary_store_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in offers_list]  # type: ignore[misc]
+                    elif isinstance(offers_list, dict):
+                        primary_store_offers = offers_list.get("sortingGroups") or offers_list.get("offers") or []
                 except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
                     _LOGGER.warning(
                         "Failed to fetch sorting groups for manual ledger %s: %s",
@@ -209,11 +206,11 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             )
 
                         try:
-                            primary_store_offers_list = await self.api_client.get_sorting_groups(ledger)
-                            if isinstance(primary_store_offers_list, list):
-                                primary_store_offers = {i: item if isinstance(item, dict) else item.model_dump() for i, item in enumerate(primary_store_offers_list) if hasattr(item, "model_dump")}  # type: ignore[assignment,misc]
-                            else:
-                                primary_store_offers = {}
+                            offers_list = await self.api_client.get_sorting_groups(ledger)
+                            if isinstance(offers_list, list):
+                                primary_store_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in offers_list]  # type: ignore[misc]
+                            elif isinstance(offers_list, dict):
+                                primary_store_offers = offers_list.get("sortingGroups") or offers_list.get("offers") or []
                         except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
                             _LOGGER.warning(
                                 "Failed to fetch sorting groups for store %s: %s",

@@ -1,4 +1,7 @@
-"""Todo platform for Coop Sverige shopping lists with auto-categorization."""
+"""Todo platform for Coop Sverige shopping lists.
+
+Coop assigns placement/category server-side; it cannot be set from here.
+"""
 
 from __future__ import annotations
 
@@ -23,55 +26,6 @@ from .const import VALID_UNITS
 from .coordinator import CoopCoordinator
 
 _LOGGER = logging.getLogger(__name__)
-
-# Smart svensk ordlista för autokategorisering till Coops avdelningar
-PLACEMENT_KEYWORDS = {
-    "Mejeri": [
-        "mjölk", "ost", "smör", "grädde", "yoghurt", "fil", "keso", 
-        "creme fraiche", "fetaost", "halloumi", "ägg", "kvarg", "chark"
-    ],
-    "Frukt och grönt": [
-        "banan", "äpple", "tomat", "gurka", "sallad", "lök", "vitlök", 
-        "potatis", "morot", "paprika", "avokado", "citron", "druvor", 
-        "chili", "päron", "spenat", "broccoli", "champinjoner"
-    ],
-    "Bröd": [
-        "bröd", "limpa", "fralla", "knäckebröd", "tortilla", "pitabröd", 
-        "skorpor", "rostbröd", "baguette"
-    ],
-    "Djupfryst": [
-        "pizza", "glass", "ärtor", "pommes", "fryst", "kycklingbitar", 
-        "fiskpinnar", "flygande jacob"
-    ],
-    "Konserver · Skafferi": [
-        "krossade tomater", "tonfisk", "pasta", "ris", "mjöl", "socker", 
-        "kaffe", "te", "havregryn", "olja", "kex", "majs", "bönor", 
-        "ketchup", "senap", "soja", "nudlar", "tacosås"
-    ],
-    "Kryddor · Smaksättare": [
-        "salt", "peppar", "basilika", "oregano", "curry", "buljong", 
-        "kanel", "paprikapulver", "tackrydda"
-    ],
-    "Drycker": [
-        "läsk", "juice", "vatten", "cola", "fanta", "sprite", 
-        "energidryck", "cider", "öl"
-    ],
-    "Städa · Tvätta · Diska": [
-        "diskmedel", "tvättmedel", "sköljmedel", "toalettpapper", 
-        "hushållspapper", "schampo", "tvål", "tandkräm", "deo", "vatten"
-    ],
-}
-
-
-def _detect_placement(name: str) -> str:
-    """Automatically detect Coop placement based on item name keywords."""
-    name_lower = name.lower()
-    for placement, keywords in PLACEMENT_KEYWORDS.items():
-        for kw in keywords:
-            if kw in name_lower:
-                return placement
-    return "Övrigt"
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -371,7 +325,7 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
         return attrs
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
-        """Create item on Coop list with auto-categorization."""
+        """Create item on Coop list (placement is assigned server-side)."""
         target_list_id = await self._ensure_real_list_id()
         if not target_list_id:
             _LOGGER.error("Cannot create item: No valid shopping list ID available")
@@ -398,27 +352,16 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                 quantity = num_match.group(1).replace(",", ".")
                 name = num_match.group(2).strip()
 
-        # Om användaren angett avdelning i beskrivningen, använd den, annars autodetektera
-        placement = ""
-        if item.description and "Avdelning:" in item.description:
-            parts = item.description.split("Avdelning:")
-            if len(parts) > 1:
-                placement = parts[1].strip().split("|")[0].strip()
-
-        if not placement:
-            placement = _detect_placement(name)
-
         await self.coordinator.api_client.add_item_to_shopping_list(
             shopping_list_id=target_list_id,
             name=name,
             quantity=quantity,
             unit=unit,
-            placement=placement,
         )
         await self.coordinator.async_request_refresh()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
-        """Update item state, text, or category."""
+        """Update item state or text (placement is server-assigned)."""
         if not item.uid:
             return
 
@@ -443,22 +386,12 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
             item.summary if item.summary else existing_product.get("Name") or existing_product.get("name", "Vara")
         )
 
-        # Kolla om beskrivningen uppdaterats med ny avdelning
-        placement = existing_product.get("Placement") or existing_product.get("placement") or ""
-        if item.description and "Avdelning:" in item.description:
-            parts = item.description.split("Avdelning:")
-            if len(parts) > 1:
-                new_placement = parts[1].strip().split("|")[0].strip()
-                if new_placement:
-                    placement = new_placement
-
         await self.coordinator.api_client.update_item_in_shopping_list(
             shopping_list_id=target_list_id,
             product_id=item.uid,
             name=product_name,
             unit=existing_product.get("Unit") or existing_product.get("unit"),
             quantity=existing_product.get("Quantity") or existing_product.get("quantity"),
-            placement=placement,
             external_ingredient_id=existing_product.get("ExternalIngredientID") or existing_product.get("externalIngredientID"),
             is_checked=is_checked,
         )

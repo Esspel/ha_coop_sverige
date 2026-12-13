@@ -28,26 +28,6 @@ class CoopShoppingListCard extends HTMLElement {
                   <option value="dl">dl</option>
                   <option value="pkt">pkt</option>
                 </select>
-                <select id="placement-select" class="styled-select placement-select">
-                  <option value="">Kategori / Placering</option>
-                  <option value="Frukt och grönt">Frukt och grönt</option>
-                  <option value="Mejeri">Mejeri</option>
-                  <option value="Bröd">Bröd</option>
-                  <option value="Drycker">Drycker</option>
-                  <option value="Konserver · Skafferi">Konserver · Skafferi</option>
-                  <option value="Kryddor · Smaksättare">Kryddor · Smaksättare</option>
-                  <option value="Bakning · Efterrätter · Frukost">Bakning · Efterrätter · Frukost</option>
-                  <option value="Mos · Pasta · Ris">Mos · Pasta · Ris</option>
-                  <option value="Djupfryst">Djupfryst</option>
-                  <option value="Huvudingrediens">Huvudingrediens</option>
-                  <option value="Godis · Snacks">Godis · Snacks</option>
-                  <option value="Hygien">Hygien</option>
-                  <option value="Städa · Tvätta · Diska">Städa · Tvätta · Diska</option>
-                  <option value="Barn · Baby">Barn · Baby</option>
-                  <option value="Alkohol">Alkohol</option>
-                  <option value="Erbjudanden">Erbjudanden</option>
-                  <option value="Övrigt">Övrigt</option>
-                </select>
               </div>
               <button type="submit" class="styled-btn add-btn">Lägg till vara</button>
             </form>
@@ -79,7 +59,6 @@ class CoopShoppingListCard extends HTMLElement {
           .name-input { width: 100%; box-sizing: border-box; }
           .qty-input { width: 70px; }
           .unit-select { width: 80px; }
-          .placement-select { flex: 1; }
           .styled-btn { padding: 8px 14px; border-radius: 6px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: bold; cursor: pointer; }
           .styled-btn:hover { opacity: 0.9; }
           .danger-btn { background: var(--error-color, #db4437); color: #fff; }
@@ -272,11 +251,6 @@ class CoopShoppingListCard extends HTMLElement {
   }
 
   async _editItem(item) {
-    const nameInput = this.querySelector('#item-name');
-    const qtyInput = this.querySelector('#item-quantity');
-    const unitSelect = this.querySelector('#item-unit');
-    const placementSelect = this.querySelector('#placement-select');
-
     const name = prompt('Redigera vara:', item.summary || item.name || '');
     if (name === null) return;
 
@@ -287,9 +261,6 @@ class CoopShoppingListCard extends HTMLElement {
     const unit = prompt('Enhet (st, kg, g, l, dl, pkt):', item.unit || '');
     if (unit === null) return;
 
-    const placement = prompt('Kategori / Placering:', item.placement || '');
-    if (placement === null) return;
-
     const listEntity = this._hass.states[this.currentListEntityId];
     const listId = listEntity.attributes.id || listEntity.attributes.shopping_list_id || listEntity.attributes.list_id || this._listId || listEntity.attributes.friendly_name;
 
@@ -299,7 +270,6 @@ class CoopShoppingListCard extends HTMLElement {
       name: name,
       quantity: qtyNum,
       unit: unit,
-      placement: placement,
       is_checked: item.status === 'completed',
     });
   }
@@ -308,7 +278,6 @@ class CoopShoppingListCard extends HTMLElement {
     const nameInput = this.querySelector('#item-name');
     const qtyInput = this.querySelector('#item-quantity');
     const unitSelect = this.querySelector('#item-unit');
-    const placementSelect = this.querySelector('#placement-select');
 
     const name = nameInput.value.trim();
     if (!name || !this.currentListEntityId) return;
@@ -320,7 +289,6 @@ class CoopShoppingListCard extends HTMLElement {
       name: name,
       quantity: qtyInput.value || 1,
       unit: unitSelect.value || '',
-      placement: placementSelect.value || '',
     };
     if (listId) payload.list_id = String(listId);
 

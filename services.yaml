@@ -32,32 +32,6 @@ add_item:
             - "dl"
             - "pkt"
           custom_value: true
-    placement:
-      name: Avdelning/placering
-      description: Butiksplacering eller avdelning i butiken.
-      required: false
-      example: "Mejeri"
-      selector:
-        select:
-          options:
-            - "Alkohol"
-            - "Bakning · Efterrätter · Frukost"
-            - "Barn · Baby"
-            - "Bröd"
-            - "Djupfryst"
-            - "Drycker"
-            - "Erbjudanden"
-            - "Frukt och grönt"
-            - "Godis · Snacks"
-            - "Huvudingrediens"
-            - "Hygien"
-            - "Konserver · Skafferi"
-            - "Kryddor · Smaksättare"
-            - "Mejeri"
-            - "Mos · Pasta · Ris"
-            - "Städa · Tvätta · Diska"
-            - "Övrigt"
-          custom_value: true
     list_id:
       name: Inköpsliste-ID
       description: ID för inköpslistan. Om tomt används första tillgängliga lista.
@@ -74,7 +48,7 @@ add_item:
 
 update_item:
   name: Uppdatera vara i inköpslista
-  description: Uppdaterar status (avbockad), namn, mängd eller placering för en befintlig vara.
+  description: Uppdaterar status (avbockad), namn eller mängd för en befintlig vara.
   fields:
     product_id:
       name: Produkt-ID
@@ -117,31 +91,6 @@ update_item:
             - "l"
             - "dl"
             - "pkt"
-          custom_value: true
-    placement:
-      name: Placering
-      description: Uppdaterad avdelning i butiken.
-      required: false
-      selector:
-        select:
-          options:
-            - "Alkohol"
-            - "Bakning · Efterrätter · Frukost"
-            - "Barn · Baby"
-            - "Bröd"
-            - "Djupfryst"
-            - "Drycker"
-            - "Erbjudanden"
-            - "Frukt och grönt"
-            - "Godis · Snacks"
-            - "Huvudingrediens"
-            - "Hygien"
-            - "Konserver · Skafferi"
-            - "Kryddor · Smaksättare"
-            - "Mejeri"
-            - "Mos · Pasta · Ris"
-            - "Städa · Tvätta · Diska"
-            - "Övrigt"
           custom_value: true
     list_id:
       name: Inköpsliste-ID

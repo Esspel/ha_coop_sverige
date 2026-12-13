@@ -32,7 +32,6 @@ from .const import (
     SERVICE_GET_STORE_OFFERS,
     SERVICE_SEARCH_RECIPES,
     SERVICE_UPDATE_ITEM,
-    VALID_PLACEMENTS,
     VALID_UNITS,
 )
 from .coordinator import CoopCoordinator
@@ -52,17 +51,6 @@ def normalize_unit(unit: str | None) -> str:
             return valid
     return unit.strip()
 
-
-def normalize_placement(placement: str | None) -> str:
-    """Normalize placement string against valid Coop API values."""
-    if not placement:
-        return ""
-    cleaned = placement.strip().lower().replace("&", "och")
-    for valid in VALID_PLACEMENTS:
-        valid_norm = valid.lower().replace("&", "och")
-        if cleaned == valid_norm or cleaned in valid_norm:
-            return valid
-    return placement.strip()
 
 
 def _extract_list_id(data: dict[str, Any]) -> str:
@@ -306,14 +294,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         name = call.data[ATTR_NAME]
         quantity = call.data.get(ATTR_QUANTITY, "1")
         unit = normalize_unit(call.data.get(ATTR_UNIT))
-        placement = normalize_placement(call.data.get(ATTR_PLACEMENT))
+        # placement is assigned server-side by Coop; accepted for backwards
+        # compatibility but intentionally not sent.
 
         await coordinator.api_client.add_item_to_shopping_list(
             shopping_list_id=list_id,
             name=name,
             quantity=quantity,
             unit=unit,
-            placement=placement,
         )
         await coordinator.async_request_refresh()
         return {"success": True, "list_id": list_id, "name": name}
@@ -328,10 +316,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
         unit_raw = call.data.get(ATTR_UNIT)
         unit = normalize_unit(unit_raw) if unit_raw is not None else None
-        placement_raw = call.data.get(ATTR_PLACEMENT)
-        placement = (
-            normalize_placement(placement_raw) if placement_raw is not None else None
-        )
+        # placement ignored: assigned server-side by Coop (see add_item).
 
         await coordinator.api_client.update_item_in_shopping_list(
             shopping_list_id=list_id,
@@ -339,7 +324,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             name=call.data.get(ATTR_NAME),
             quantity=call.data.get(ATTR_QUANTITY),
             unit=unit,
-            placement=placement,
             is_checked=call.data.get(ATTR_IS_CHECKED),
         )
         await coordinator.async_request_refresh()
