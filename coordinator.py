@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -344,8 +344,22 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 break
         bonus_info["next_bonus_level"] = next_level
 
-        # points_expiring_soon not provided by API -> unknown (None), not fake 0
-        bonus_info["points_expiring_soon"] = None
+        # points_expiring_soon from cooper-API get_expiring_points(current year);
+        # best-effort (warn only) so a flaky loyalty sub-endpoint never fails the poll.
+        points_expiring_soon: int | None = None
+        try:
+            expiring = await self.api_client.get_expiring_points(datetime.now().year)
+            total = 0
+            for row in expiring or []:
+                amount = row.amount if hasattr(row, "amount") else (
+                    row.get("amount") if isinstance(row, dict) else None
+                )
+                if isinstance(amount, (int, float)):
+                    total += int(amount)
+            points_expiring_soon = total
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Failed to fetch expiring points: %s", err)
+        bonus_info["points_expiring_soon"] = points_expiring_soon
 
         # progress_to_next_bonus_level (percentage to next level)
         next_level = bonus_info.get("next_bonus_level")

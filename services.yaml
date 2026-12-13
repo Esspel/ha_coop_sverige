@@ -193,6 +193,13 @@ get_store_info:
       example: "012345"
       selector:
         text: {}
+    include_flyers:
+      name: Inkludera reklamblad
+      description: Hämtar även aktuella reklamblad (API v7).
+      required: false
+      example: false
+      selector:
+        boolean: {}
     entry_id:
       name: Integrations-ID
       description: Config entry ID (valfritt).
@@ -336,3 +343,1523 @@ add_offer_to_shopping_list:
       required: false
       selector:
         text: {}
+
+get_household:
+  name: Hämta hushåll
+  description: Hämtar hushållet och dess medlemmar.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_associations:
+  name: Hämta föreningar
+  description: Hämtar medlemskap/föreningar kopplade till kontot.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+add_household_member:
+  name: Lägg till hushållsmedlem
+  description: Lägger till en hushållsmedlem via personnummer.
+  fields:
+    social_security_number:
+      name: Personnummer
+      description: Personnummer för medlemmen som ska läggas till.
+      required: true
+      example: "19900101-1234"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_eligible_for_points:
+  name: Kontrollera poängberättigande
+  description: Kontrollerar om kontot är berättigat till poäng.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_points_matrix:
+  name: Hämta poängmatris
+  description: Hämtar poängmatrisen/bonusnivåerna.
+  fields:
+    levels:
+      name: Nivåer
+      description: Antal bonusnivåer att hämta (standard 5).
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_expiring_points:
+  name: Hämta utgående poäng
+  description: Listar poäng som går ut under ett visst år.
+  fields:
+    year:
+      name: År
+      description: Året att hämta utgående poäng för.
+      required: true
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_monthly_earnings:
+  name: Hämta månadsintjäning
+  description: Hämtar intjänade poäng/bonus för en månad.
+  fields:
+    year:
+      name: År
+      required: true
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    month:
+      name: Månad
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 12
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_previous_summary:
+  name: Hämta föregående sammanfattning
+  description: Hämtar lojalitetssammanfattningen för föregående period.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_timeline_summary:
+  name: Hämta tidslinjesammanfattning
+  description: Hämtar tidslinjesammanfattningen för bonuspoäng.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_consumption:
+  name: Hämta förbrukning
+  description: Hämtar användarens förbrukningssammanfattning.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_consumption_peer:
+  name: Hämta jämförande förbrukning
+  description: Hämtar förbrukningsdata jämfört med liknande hushåll.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_health_summary:
+  name: Hämta hälsosammanfattning
+  description: Hämtar hälsosammanfattningen för kontot.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_voucher_details:
+  name: Hämta voucherdetaljer
+  description: Hämtar detaljer för en voucher/rabattkupong.
+  fields:
+    code:
+      name: Voucherkod
+      description: Voucherkod att slå upp.
+      required: true
+      example: "VOUCHER123"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+purchase_offer:
+  name: Köp erbjudande för poäng
+  description: Köper en voucher/ett erbjudande med poäng.
+  fields:
+    offer_identifier:
+      name: offer_identifier
+      description: Erbjudandets ID.
+      required: true
+      example: "01a22fadc351612665d1f4699c5a76bf"
+      selector:
+        text: {}
+    payload:
+      name: JSON-payload
+      description: Valfri JSON-payload som skickas vidare oförändrad.
+      required: false
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_point_transactions:
+  name: Hämta poängtransaktioner
+  description: Hämtar poängtransaktioner för ett datumintervall eller en månad.
+  fields:
+    from_date:
+      name: Från datum
+      description: Startdatum (ISO). Använd antingen datumintervall eller år/månad.
+      required: false
+      example: "2026-01-01"
+      selector:
+        text: {}
+    to_date:
+      name: Till datum
+      description: Slutdatum (ISO).
+      required: false
+      example: "2026-01-31"
+      selector:
+        text: {}
+    year:
+      name: År
+      required: false
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    month:
+      name: Månad
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 12
+          mode: box
+    page:
+      name: Sida
+      description: Sidnummer (0-baserat).
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    size:
+      name: Per sida
+      description: Antal per sida.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_point_withdrawals:
+  name: Hämta poänguttag
+  description: Hämtar poänguttag/-användningar för ett datumintervall eller en månad.
+  fields:
+    from_date:
+      name: Från datum
+      required: false
+      example: "2026-01-01"
+      selector:
+        text: {}
+    to_date:
+      name: Till datum
+      required: false
+      example: "2026-01-31"
+      selector:
+        text: {}
+    year:
+      name: År
+      required: false
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    month:
+      name: Månad
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 12
+          mode: box
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    size:
+      name: Per sida
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_bonus_transactions:
+  name: Hämta bonustransaktioner
+  description: Hämtar bonustransaktioner. Använd år/månad (datumintervall saknar stöd i Coop-API:t).
+  fields:
+    from_date:
+      name: Från datum
+      description: "Startdatum (ISO). Obs: datumintervall returnerar fel hos Coop; använd år/månad."
+      required: false
+      example: "2026-01-01"
+      selector:
+        text: {}
+    to_date:
+      name: Till datum
+      required: false
+      example: "2026-01-31"
+      selector:
+        text: {}
+    year:
+      name: År
+      required: false
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    month:
+      name: Månad
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 12
+          mode: box
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    size:
+      name: Per sida
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_connected_cards:
+  name: Hämta anslutna kort
+  description: Listar anslutna betal-/medlemskort.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+add_connected_card:
+  name: Anslut kort
+  description: Ansluter ett kort med en JSON-payload.
+  fields:
+    payload:
+      name: JSON-payload
+      description: JSON-payload för kortanslutningen.
+      required: true
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+delete_connected_card:
+  name: Ta bort anslutet kort
+  description: Tar bort ett anslutet kort.
+  fields:
+    card_id:
+      name: Kort-ID
+      description: ID för kortet som ska tas bort.
+      required: true
+      example: "12345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_stores_by_ids:
+  name: Hämta butiker per ID
+  description: Hämtar butiksinformation för en lista av butiks-ID:n.
+  fields:
+    store_ids:
+      name: Butiks-ID:n
+      description: Lista med butiks-/reskontranummer.
+      required: true
+      example: "012345"
+      selector:
+        list:
+          selector:
+            text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+add_favorite_store:
+  name: Lägg till favoritbutik
+  description: Lägger till en butik i favoritbutikerna.
+  fields:
+    ledger_id:
+      name: Reskontranummer
+      description: Butikens reskontranummer (6 siffror).
+      required: true
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+remove_favorite_store:
+  name: Ta bort favoritbutik
+  description: Tar bort en butik från favoritbutikerna.
+  fields:
+    ledger_id:
+      name: Reskontranummer
+      description: Butikens reskontranummer (6 siffror).
+      required: true
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_store_sub_pages:
+  name: Hämta butikens undersidor
+  description: Hämtar undersidor (innehållssidor) för en butik.
+  fields:
+    ledger_id:
+      name: Reskontranummer
+      description: Butikens reskontranummer (6 siffror).
+      required: true
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_store_campaign_page:
+  name: Hämta kampanjsida
+  description: Hämtar en butikskampanjsida via namn.
+  fields:
+    name:
+      name: Namn
+      description: Kampanjsidans namn.
+      required: true
+      example: "kampanj-2026"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_profile:
+  name: Hämta profil
+  description: Hämtar användarens Coop-profil (null om ingen profil finns).
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+create_default_profile:
+  name: Skapa standardprofil
+  description: Skapar standardprofilen för användaren.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+update_profile:
+  name: Uppdatera profil
+  description: Uppdaterar profilen med en JSON-payload.
+  fields:
+    payload:
+      name: JSON-payload
+      description: JSON-payload med profilfält att uppdatera.
+      required: true
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_favorite_products:
+  name: Hämta favoritprodukter
+  description: Listar favoritprodukter.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+add_favorite_product:
+  name: Lägg till favoritprodukt
+  description: Lägger till en produkt i favoriterna.
+  fields:
+    product_id:
+      name: Produkt-ID
+      description: Produkt-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+remove_favorite_product:
+  name: Ta bort favoritprodukt
+  description: Tar bort en produkt från favoriterna.
+  fields:
+    product_id:
+      name: Produkt-ID
+      description: Produkt-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_current_user:
+  name: Hämta aktuell användare
+  description: Hämtar aktuell inloggad Coop-användare.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_smart_shopping_lists:
+  name: Hämta smarta inköpslistor
+  description: Hämtar smarta inköpslistor och hushållsmedlemmar.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_smart_shopping_list:
+  name: Hämta smart inköpslista
+  description: Hämtar en smart inköpslista via ID.
+  fields:
+    list_id:
+      name: Inköpsliste-ID
+      description: ID för den smarta inköpslistan.
+      required: true
+      example: "3051572"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_suggested_list:
+  name: Hämta föreslagen lista
+  description: Hämtar den föreslagna smarta inköpslistan.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+save_suggested_list:
+  name: Spara föreslagen lista
+  description: Sparar en föreslagen lista med namn och produkter.
+  fields:
+    name:
+      name: Namn
+      description: Listans namn.
+      required: true
+      example: "Veckan"
+      selector:
+        text: {}
+    products:
+      name: Produkter
+      description: Lista med produktobjekt (JSON).
+      required: true
+      selector:
+        list:
+          selector:
+            text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_ingredients:
+  name: Sök ingredienser
+  description: Söker ingrediensförslag via smarta listor.
+  fields:
+    name:
+      name: Namn
+      description: Ingrediensnamn att söka efter.
+      required: true
+      example: "mjölk"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_grouped_recommendations:
+  name: Hämta grupperade rekommendationer
+  description: Hämtar grupperade produktrekommendationer.
+  fields:
+    amount:
+      name: Antal
+      description: Antal tips att hämta (standard 150).
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+rename_smart_shopping_list:
+  name: Byt namn på smart lista
+  description: Byter namn på en smart inköpslista.
+  fields:
+    list_id:
+      name: Inköpsliste-ID
+      required: true
+      example: "3051572"
+      selector:
+        text: {}
+    name:
+      name: Namn
+      description: Nytt listnamn.
+      required: true
+      example: "Helghandling"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+add_recipe_to_smart_list:
+  name: Lägg recept i smart lista
+  description: Lägger ett recept (med valfria ingredienser) i en smart inköpslista.
+  fields:
+    list_id:
+      name: Inköpsliste-ID
+      required: true
+      example: "3051572"
+      selector:
+        text: {}
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    products:
+      name: Produkter
+      description: Valfria ingrediensrader att lägga till (JSON).
+      required: false
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+remove_recipe_from_smart_list:
+  name: Ta bort recept från smart lista
+  description: Tar bort ett recept från en smart inköpslista.
+  fields:
+    list_id:
+      name: Inköpsliste-ID
+      required: true
+      example: "3051572"
+      selector:
+        text: {}
+    recipe_id:
+      name: Recept-ID
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_products:
+  name: Sök produkter
+  description: Söker Coop-produkter (personaliserad sökning).
+  fields:
+    query:
+      name: Söktext
+      description: Söktext.
+      required: true
+      example: "mjölk"
+      selector:
+        text: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer (6 siffror) att avgränsa till.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    quick_search:
+      name: Snabbsökning
+      description: Snabbsökning (standard falsk).
+      required: false
+      selector:
+        boolean: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_stores_query:
+  name: Sök butiker
+  description: Söker butiker via fritext.
+  fields:
+    query:
+      name: Söktext
+      description: Söktext.
+      required: true
+      example: "Östra Torget"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_entities:
+  name: Sök entiteter
+  description: Söker Coop-entiteter (produkter, recept, artiklar, butiker, poängshopen).
+  fields:
+    query:
+      name: Söktext
+      description: Söktext.
+      required: true
+      example: "mjölk"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_entities_by_attribute:
+  name: Sök entiteter per attribut
+  description: Söker entiteter med en rå attributfilter-body (JSON).
+  fields:
+    body:
+      name: JSON-body
+      description: JSON-body med attributfilter.
+      required: true
+      selector:
+        object: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_entities_by_id:
+  name: Hämta entiteter per ID
+  description: Slår upp entiteter via en lista med ID:n.
+  fields:
+    ids:
+      name: ID:n
+      description: Lista med entitets-ID:n.
+      required: true
+      example: "123456"
+      selector:
+        list:
+          selector:
+            text: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_pointshop_by_id:
+  name: Hämta poängshopenheter per ID
+  description: Slår upp poängshopenheter via ID:n.
+  fields:
+    ids:
+      name: ID:n
+      description: Lista med ID:n.
+      required: true
+      example: "123456"
+      selector:
+        list:
+          selector:
+            text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_pointshop:
+  name: Sök i poängshopen
+  description: Söker i Coop poängshop (spendera poäng).
+  fields:
+    query:
+      name: Söktext
+      description: Söktext (valfritt).
+      required: false
+      example: "kaffe"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+autocomplete:
+  name: Autokomplettera söktext
+  description: Hämtar sökförslag/autokomplettering.
+  fields:
+    query:
+      name: Söktext
+      description: Söktext.
+      required: true
+      example: "mjö"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_related_products:
+  name: Hämta relaterade produkter
+  description: Hämtar produkter relaterade till en produkt.
+  fields:
+    product_id:
+      name: Produkt-ID
+      description: Produkt-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_related_products_multiple:
+  name: Hämta relaterade produkter (flera)
+  description: Hämtar produkter relaterade till flera produkt-ID:n.
+  fields:
+    product_ids:
+      name: Produkt-ID:n
+      description: Lista med produkt-ID:n.
+      required: true
+      example: "123456"
+      selector:
+        list:
+          selector:
+            text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_product_promotions:
+  name: Hämta produktkampanjer
+  description: Hämtar produktkampanjer med en rå JSON-body.
+  fields:
+    body:
+      name: JSON-body
+      description: JSON-body för kampanjförfrågan.
+      required: true
+      selector:
+        object: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_popular_recommendations:
+  name: Hämta populära rekommendationer
+  description: Hämtar populära produktrekommendationer.
+  fields:
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_basket_recommendations:
+  name: Hämta korgrekommendationer
+  description: Hämtar 'komplettera korgen'-rekommendationer med en rå JSON-body.
+  fields:
+    body:
+      name: JSON-body
+      description: JSON-body med korginnehåll.
+      required: true
+      selector:
+        object: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_complementary_recommendations:
+  name: Hämta kompletterande produkter
+  description: Hämtar kompletterande produktrekommendationer med en rå JSON-body.
+  fields:
+    body:
+      name: JSON-body
+      description: JSON-body för förfrågan.
+      required: true
+      selector:
+        object: {}
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recent_recommendations:
+  name: Hämta senaste rekommendationer
+  description: Hämtar senast visade/köpta produkter för användaren.
+  fields:
+    behavior_type:
+      name: Beteendetyp
+      description: Valfri beteendetyp hos Coop.
+      required: false
+      selector:
+        text: {}
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    store_id:
+      name: Butiksnummer
+      description: Valfritt butiksnummer.
+      required: false
+      example: "012345"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recent_recipe_recommendations:
+  name: Hämta senaste receptrekommendationer
+  description: Hämtar senast visade recept för användaren.
+  fields:
+    take:
+      name: Antal träffar
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    page:
+      name: Sida
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+    behavior_type:
+      name: Beteendetyp
+      description: Valfri beteendetyp hos Coop.
+      required: false
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_article_sustainability:
+  name: Hämta artikels hållbarhetsdata
+  description: Hämtar hållbarhetsdata för en artikel/produkt.
+  fields:
+    article_id:
+      name: Artikel-ID
+      description: Artikel-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recipe_rating:
+  name: Hämta receptbetyg
+  description: Hämtar det publika betyget för ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_my_recipe_rating:
+  name: Hämta mitt receptbetyg
+  description: Hämtar ditt eget betyg för ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+rate_recipe:
+  name: Betygsätt recept
+  description: Sätter ditt betyg (1–5) för ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    rating:
+      name: Betyg
+      description: Betyg 1–5.
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recipe_comments:
+  name: Hämta receptkommentarer
+  description: Hämtar kommentarer för ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+save_recipe_comment:
+  name: Kommentera recept
+  description: Sparar en kommentar på ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    author_name:
+      name: Visningsnamn
+      description: Ditt visningsnamn.
+      required: true
+      example: "Anna"
+      selector:
+        text: {}
+    comment:
+      name: Kommentar
+      description: Kommentarstexten.
+      required: true
+      example: "Jättegott!"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_favorite_recipes:
+  name: Hämta favoritrecept
+  description: Listar dina favoritrecept.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+save_favorite_recipe:
+  name: Spara favoritrecept
+  description: Lägger ett recept i favoriterna.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+remove_favorite_recipe:
+  name: Ta bort favoritrecept
+  description: Tar bort ett recept från favoriterna.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recipe_category_list:
+  name: Lista receptkategorier
+  description: Listar receptkategorier från kategoriservicen.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_recipe_categories_by_id:
+  name: Hämta receptets kategorier
+  description: Hämtar kategorierna för ett recept.
+  fields:
+    recipe_id:
+      name: Recept-ID
+      description: Recept-ID.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+get_product_substitutes:
+  name: Hämta produktersättningar
+  description: Hämtar ersättningsprodukter för en produkt i en butik.
+  fields:
+    store_id:
+      name: Butiksnummer
+      description: Butiksnummer.
+      required: true
+      example: "012345"
+      selector:
+        text: {}
+    product_id:
+      name: Produkt-ID
+      description: Produkt-ID som ska ersättas.
+      required: true
+      example: "123456"
+      selector:
+        text: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
+search_recipes_by_ean:
+  name: Sök recept via EAN
+  description: Söker recept via produkters EAN-streckkod(er).
+  fields:
+    eans:
+      name: EAN
+      description: EAN-lista eller förfrågningskropp (JSON).
+      required: true
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+

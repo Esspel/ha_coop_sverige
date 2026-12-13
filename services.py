@@ -18,31 +18,130 @@ except ImportError:
 from coop_api.parsers import parse_store_deals
 
 from .const import (
+    ATTR_AMOUNT,
+    ATTR_ARTICLE_ID,
+    ATTR_AUTHOR_NAME,
+    ATTR_BEHAVIOR_TYPE,
+    ATTR_BODY,
+    ATTR_CARD_ID,
+    ATTR_CODE,
+    ATTR_COMMENT,
+    ATTR_EANS,
     ATTR_ENTRY_ID,
+    ATTR_FROM_DATE,
+    ATTR_IDS,
+    ATTR_INCLUDE_FLYERS,
     ATTR_IS_CHECKED,
+    ATTR_LEDGER_ID,
+    ATTR_LEVELS,
     ATTR_LIST_ID,
+    ATTR_MONTH,
     ATTR_NAME,
     ATTR_OFFER_IDENTIFIER,
+    ATTR_PAGE,
+    ATTR_PAYLOAD,
     ATTR_PLACEMENT,
     ATTR_PRODUCT_ID,
+    ATTR_PRODUCT_IDS,
+    ATTR_PRODUCTS,
     ATTR_QUANTITY,
+    ATTR_QUERY,
+    ATTR_QUICK_SEARCH,
+    ATTR_RATING,
+    ATTR_RECIPE_ID,
+    ATTR_SIZE,
+    ATTR_SOCIAL_SECURITY_NUMBER,
     ATTR_STORE_ID,
+    ATTR_STORE_IDS,
+    ATTR_TAKE,
+    ATTR_TO_DATE,
     ATTR_UNIT,
+    ATTR_YEAR,
     DOMAIN,
     SERVICE_ACTIVATE_OFFER,
+    SERVICE_ADD_CONNECTED_CARD,
+    SERVICE_ADD_FAVORITE_PRODUCT,
+    SERVICE_ADD_FAVORITE_STORE,
+    SERVICE_ADD_HOUSEHOLD_MEMBER,
     SERVICE_ADD_ITEM,
     SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
+    SERVICE_ADD_RECIPE_TO_SMART_LIST,
+    SERVICE_AUTOCOMPLETE,
     SERVICE_CLEAR_COMPLETED,
+    SERVICE_CREATE_DEFAULT_PROFILE,
     SERVICE_CREATE_SHOPPING_LIST,
+    SERVICE_DELETE_CONNECTED_CARD,
     SERVICE_DELETE_ITEM,
     SERVICE_DELETE_SHOPPING_LIST,
+    SERVICE_GET_ARTICLE_SUSTAINABILITY,
+    SERVICE_GET_ASSOCIATIONS,
+    SERVICE_GET_BASKET_RECOMMENDATIONS,
+    SERVICE_GET_BONUS_TRANSACTIONS,
+    SERVICE_GET_COMPLEMENTARY_RECOMMENDATIONS,
+    SERVICE_GET_CONNECTED_CARDS,
+    SERVICE_GET_CONSUMPTION,
+    SERVICE_GET_CONSUMPTION_PEER,
+    SERVICE_GET_CURRENT_USER,
+    SERVICE_GET_ELIGIBLE_FOR_POINTS,
+    SERVICE_GET_EXPIRING_POINTS,
+    SERVICE_GET_FAVORITE_PRODUCTS,
+    SERVICE_GET_FAVORITE_RECIPES,
+    SERVICE_GET_GROUPED_RECOMMENDATIONS,
+    SERVICE_GET_HEALTH_SUMMARY,
+    SERVICE_GET_HOUSEHOLD,
+    SERVICE_GET_MONTHLY_EARNINGS,
+    SERVICE_GET_MY_RECIPE_RATING,
     SERVICE_GET_PERSONAL_OFFERS,
+    SERVICE_GET_POINT_TRANSACTIONS,
+    SERVICE_GET_POINT_WITHDRAWALS,
+    SERVICE_GET_POINTS_MATRIX,
+    SERVICE_GET_POPULAR_RECOMMENDATIONS,
+    SERVICE_GET_PREVIOUS_SUMMARY,
+    SERVICE_GET_PRODUCT_PROMOTIONS,
+    SERVICE_GET_PRODUCT_SUBSTITUTES,
+    SERVICE_GET_PROFILE,
     SERVICE_GET_PURCHASE_HISTORY,
+    SERVICE_GET_RECENT_RECIPE_RECOMMENDATIONS,
+    SERVICE_GET_RECENT_RECOMMENDATIONS,
+    SERVICE_GET_RECIPE_CATEGORIES_BY_ID,
+    SERVICE_GET_RECIPE_CATEGORY_LIST,
+    SERVICE_GET_RECIPE_COMMENTS,
+    SERVICE_GET_RECIPE_RATING,
+    SERVICE_GET_RELATED_PRODUCTS,
+    SERVICE_GET_RELATED_PRODUCTS_MULTIPLE,
     SERVICE_GET_SHOPPING_LISTS,
+    SERVICE_GET_SMART_SHOPPING_LIST,
+    SERVICE_GET_SMART_SHOPPING_LISTS,
+    SERVICE_GET_STORE_CAMPAIGN_PAGE,
     SERVICE_GET_STORE_INFO,
     SERVICE_GET_STORE_OFFERS,
+    SERVICE_GET_STORE_SUB_PAGES,
+    SERVICE_GET_STORES_BY_IDS,
+    SERVICE_GET_SUGGESTED_LIST,
+    SERVICE_GET_TIMELINE_SUMMARY,
+    SERVICE_GET_VOUCHER_DETAILS,
+    SERVICE_PURCHASE_OFFER,
+    SERVICE_RATE_RECIPE,
+    SERVICE_REMOVE_FAVORITE_PRODUCT,
+    SERVICE_REMOVE_FAVORITE_RECIPE,
+    SERVICE_REMOVE_FAVORITE_STORE,
+    SERVICE_REMOVE_RECIPE_FROM_SMART_LIST,
+    SERVICE_RENAME_SMART_SHOPPING_LIST,
+    SERVICE_SAVE_FAVORITE_RECIPE,
+    SERVICE_SAVE_RECIPE_COMMENT,
+    SERVICE_SAVE_SUGGESTED_LIST,
+    SERVICE_SEARCH_ENTITIES,
+    SERVICE_SEARCH_ENTITIES_BY_ATTRIBUTE,
+    SERVICE_SEARCH_ENTITIES_BY_ID,
+    SERVICE_SEARCH_INGREDIENTS,
+    SERVICE_SEARCH_POINTSHOP,
+    SERVICE_SEARCH_POINTSHOP_BY_ID,
+    SERVICE_SEARCH_PRODUCTS,
     SERVICE_SEARCH_RECIPES,
+    SERVICE_SEARCH_RECIPES_BY_EAN,
+    SERVICE_SEARCH_STORES_QUERY,
     SERVICE_UPDATE_ITEM,
+    SERVICE_UPDATE_PROFILE,
     VALID_UNITS,
 )
 from .coordinator import CoopCoordinator
@@ -167,6 +266,14 @@ SCHEMA_STORE = vol.Schema(
     }
 )
 
+SCHEMA_STORE_INFO = vol.Schema(
+    {
+        vol.Optional(ATTR_STORE_ID): cv.string,
+        vol.Optional(ATTR_INCLUDE_FLYERS, default=False): cv.boolean,
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+    }
+)
+
 SCHEMA_PERSONAL_OFFERS = vol.Schema(
     {
         vol.Optional(ATTR_ENTRY_ID): cv.string,
@@ -203,6 +310,238 @@ SCHEMA_ADD_OFFER_TO_SHOPPING_LIST = vol.Schema(
         vol.Optional(ATTR_ENTRY_ID): cv.string,
     }
 )
+
+
+def _entry_schema(extra: dict[Any, Any] | None = None) -> vol.Schema:
+    """Schema with optional entry_id plus service-specific fields."""
+    fields: dict[Any, Any] = {vol.Optional(ATTR_ENTRY_ID): cv.string}
+    if extra:
+        fields.update(extra)
+    return vol.Schema(fields)
+
+
+def _result(result: Any, key: str = "result") -> dict[str, Any]:
+    """Normalize an API result (model/dict/list/scalar) to a response dict."""
+    if hasattr(result, "model_dump"):
+        return {key: result.model_dump()}
+    if hasattr(result, "to_dict"):
+        return {key: result.to_dict()}
+    if isinstance(result, list):
+        return {key: [_to_dict(item) for item in result]}
+    return {key: result}
+
+
+_SHARED_ENTRY_ONLY = _entry_schema()
+SCHEMA_GET_HOUSEHOLD = _SHARED_ENTRY_ONLY
+SCHEMA_GET_ASSOCIATIONS = _SHARED_ENTRY_ONLY
+SCHEMA_GET_ELIGIBLE_FOR_POINTS = _SHARED_ENTRY_ONLY
+SCHEMA_GET_PREVIOUS_SUMMARY = _SHARED_ENTRY_ONLY
+SCHEMA_GET_TIMELINE_SUMMARY = _SHARED_ENTRY_ONLY
+SCHEMA_GET_CONSUMPTION = _SHARED_ENTRY_ONLY
+SCHEMA_GET_CONSUMPTION_PEER = _SHARED_ENTRY_ONLY
+SCHEMA_GET_HEALTH_SUMMARY = _SHARED_ENTRY_ONLY
+SCHEMA_GET_CONNECTED_CARDS = _SHARED_ENTRY_ONLY
+SCHEMA_GET_PROFILE = _SHARED_ENTRY_ONLY
+SCHEMA_CREATE_DEFAULT_PROFILE = _SHARED_ENTRY_ONLY
+SCHEMA_GET_FAVORITE_PRODUCTS = _SHARED_ENTRY_ONLY
+SCHEMA_GET_CURRENT_USER = _SHARED_ENTRY_ONLY
+SCHEMA_GET_SMART_SHOPPING_LISTS = _SHARED_ENTRY_ONLY
+SCHEMA_GET_SUGGESTED_LIST = _SHARED_ENTRY_ONLY
+SCHEMA_GET_GROUPED_RECOMMENDATIONS = _entry_schema(
+    {vol.Optional(ATTR_AMOUNT, default=150): vol.All(vol.Coerce(int), vol.Range(min=1, max=10000))}
+)
+SCHEMA_GET_FAVORITE_RECIPES = _SHARED_ENTRY_ONLY
+SCHEMA_GET_RECIPE_CATEGORY_LIST = _SHARED_ENTRY_ONLY
+
+SCHEMA_ADD_HOUSEHOLD_MEMBER = _entry_schema(
+    {vol.Required(ATTR_SOCIAL_SECURITY_NUMBER): cv.string}
+)
+SCHEMA_GET_POINTS_MATRIX = _entry_schema(
+    {vol.Optional(ATTR_LEVELS, default=5): vol.All(vol.Coerce(int), vol.Range(min=1, max=50))}
+)
+SCHEMA_GET_EXPIRING_POINTS = _entry_schema(
+    {vol.Required(ATTR_YEAR): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100))}
+)
+SCHEMA_GET_MONTHLY_EARNINGS = _entry_schema(
+    {
+        vol.Required(ATTR_YEAR): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100)),
+        vol.Required(ATTR_MONTH): vol.All(vol.Coerce(int), vol.Range(min=1, max=12)),
+    }
+)
+SCHEMA_GET_VOUCHER_DETAILS = _entry_schema({vol.Required(ATTR_CODE): cv.string})
+SCHEMA_PURCHASE_OFFER = _entry_schema(
+    {
+        vol.Required(ATTR_OFFER_IDENTIFIER): cv.string,
+        vol.Optional(ATTR_PAYLOAD): dict,
+    }
+)
+
+_TXN_FIELDS: dict[Any, Any] = {
+    vol.Optional(ATTR_FROM_DATE): cv.string,
+    vol.Optional(ATTR_TO_DATE): cv.string,
+    vol.Optional(ATTR_YEAR): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100)),
+    vol.Optional(ATTR_MONTH): vol.All(vol.Coerce(int), vol.Range(min=1, max=12)),
+    vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    vol.Optional(ATTR_SIZE, default=5): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+}
+SCHEMA_GET_POINT_TRANSACTIONS = _entry_schema(dict(_TXN_FIELDS))
+SCHEMA_GET_POINT_WITHDRAWALS = _entry_schema(dict(_TXN_FIELDS))
+SCHEMA_GET_BONUS_TRANSACTIONS = _entry_schema(dict(_TXN_FIELDS))
+
+SCHEMA_ADD_CONNECTED_CARD = _entry_schema({vol.Required(ATTR_PAYLOAD): dict})
+SCHEMA_DELETE_CONNECTED_CARD = _entry_schema({vol.Required(ATTR_CARD_ID): cv.string})
+SCHEMA_GET_STORES_BY_IDS = _entry_schema(
+    {vol.Required(ATTR_STORE_IDS): vol.All(cv.ensure_list, [cv.string])}
+)
+SCHEMA_ADD_FAVORITE_STORE = _entry_schema({vol.Required(ATTR_LEDGER_ID): cv.string})
+SCHEMA_REMOVE_FAVORITE_STORE = _entry_schema({vol.Required(ATTR_LEDGER_ID): cv.string})
+SCHEMA_GET_STORE_SUB_PAGES = _entry_schema({vol.Required(ATTR_LEDGER_ID): cv.string})
+SCHEMA_GET_STORE_CAMPAIGN_PAGE = _entry_schema({vol.Required(ATTR_NAME): cv.string})
+SCHEMA_UPDATE_PROFILE = _entry_schema({vol.Required(ATTR_PAYLOAD): dict})
+SCHEMA_ADD_FAVORITE_PRODUCT = _entry_schema({vol.Required(ATTR_PRODUCT_ID): cv.string})
+SCHEMA_REMOVE_FAVORITE_PRODUCT = _entry_schema({vol.Required(ATTR_PRODUCT_ID): cv.string})
+SCHEMA_GET_SMART_SHOPPING_LIST = _entry_schema({vol.Required(ATTR_LIST_ID): cv.string})
+SCHEMA_SAVE_SUGGESTED_LIST = _entry_schema(
+    {
+        vol.Required(ATTR_NAME): cv.string,
+        vol.Required(ATTR_PRODUCTS): vol.All(cv.ensure_list, [dict]),
+    }
+)
+SCHEMA_SEARCH_INGREDIENTS = _entry_schema({vol.Required(ATTR_NAME): cv.string})
+SCHEMA_RENAME_SMART_SHOPPING_LIST = _entry_schema(
+    {vol.Required(ATTR_LIST_ID): cv.string, vol.Required(ATTR_NAME): cv.string}
+)
+SCHEMA_ADD_RECIPE_TO_SMART_LIST = _entry_schema(
+    {
+        vol.Required(ATTR_LIST_ID): cv.string,
+        vol.Required(ATTR_RECIPE_ID): cv.string,
+        vol.Optional(ATTR_PRODUCTS): vol.Any(list, dict),
+    }
+)
+SCHEMA_REMOVE_RECIPE_FROM_SMART_LIST = _entry_schema(
+    {vol.Required(ATTR_LIST_ID): cv.string, vol.Required(ATTR_RECIPE_ID): cv.string}
+)
+SCHEMA_SEARCH_PRODUCTS = _entry_schema(
+    {
+        vol.Required(ATTR_QUERY): cv.string,
+        vol.Optional(ATTR_STORE_ID): cv.string,
+        vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_QUICK_SEARCH, default=False): cv.boolean,
+    }
+)
+SCHEMA_SEARCH_STORES_QUERY = _entry_schema(
+    {
+        vol.Required(ATTR_QUERY): cv.string,
+        vol.Optional(ATTR_TAKE, default=4): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+    }
+)
+SCHEMA_SEARCH_ENTITIES = _entry_schema(
+    {
+        vol.Required(ATTR_QUERY): cv.string,
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    }
+)
+SCHEMA_SEARCH_ENTITIES_BY_ATTRIBUTE = _entry_schema(
+    {
+        vol.Required(ATTR_BODY): dict,
+        vol.Optional(ATTR_STORE_ID): cv.string,
+    }
+)
+SCHEMA_SEARCH_ENTITIES_BY_ID = _entry_schema(
+    {
+        vol.Required(ATTR_IDS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_STORE_ID): cv.string,
+    }
+)
+SCHEMA_SEARCH_POINTSHOP_BY_ID = _entry_schema(
+    {vol.Required(ATTR_IDS): vol.All(cv.ensure_list, [cv.string])}
+)
+SCHEMA_SEARCH_POINTSHOP = _entry_schema(
+    {
+        vol.Optional(ATTR_QUERY, default=""): cv.string,
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    }
+)
+SCHEMA_AUTOCOMPLETE = _entry_schema(
+    {
+        vol.Required(ATTR_QUERY): cv.string,
+        vol.Optional(ATTR_TAKE, default=5): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+    }
+)
+SCHEMA_GET_RELATED_PRODUCTS = _entry_schema(
+    {
+        vol.Required(ATTR_PRODUCT_ID): cv.string,
+        vol.Optional(ATTR_TAKE, default=10): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_STORE_ID): cv.string,
+    }
+)
+SCHEMA_GET_RELATED_PRODUCTS_MULTIPLE = _entry_schema(
+    {
+        vol.Required(ATTR_PRODUCT_IDS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_TAKE, default=10): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_STORE_ID): cv.string,
+    }
+)
+SCHEMA_GET_PRODUCT_PROMOTIONS = _entry_schema(
+    {vol.Required(ATTR_BODY): dict, vol.Optional(ATTR_STORE_ID): cv.string}
+)
+SCHEMA_GET_POPULAR_RECOMMENDATIONS = _entry_schema(
+    {
+        vol.Optional(ATTR_STORE_ID): cv.string,
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+    }
+)
+SCHEMA_GET_BASKET_RECOMMENDATIONS = _entry_schema(
+    {vol.Required(ATTR_BODY): dict, vol.Optional(ATTR_STORE_ID): cv.string}
+)
+SCHEMA_GET_COMPLEMENTARY_RECOMMENDATIONS = _entry_schema(
+    {vol.Required(ATTR_BODY): dict, vol.Optional(ATTR_STORE_ID): cv.string}
+)
+SCHEMA_GET_RECENT_RECOMMENDATIONS = _entry_schema(
+    {
+        vol.Optional(ATTR_BEHAVIOR_TYPE): cv.string,
+        vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_STORE_ID): cv.string,
+    }
+)
+SCHEMA_GET_RECENT_RECIPE_RECOMMENDATIONS = _entry_schema(
+    {
+        vol.Optional(ATTR_TAKE, default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+        vol.Optional(ATTR_PAGE, default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Optional(ATTR_BEHAVIOR_TYPE): cv.string,
+    }
+)
+SCHEMA_GET_ARTICLE_SUSTAINABILITY = _entry_schema({vol.Required(ATTR_ARTICLE_ID): cv.string})
+SCHEMA_GET_RECIPE_RATING = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_GET_MY_RECIPE_RATING = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_RATE_RECIPE = _entry_schema(
+    {
+        vol.Required(ATTR_RECIPE_ID): cv.string,
+        vol.Required(ATTR_RATING): vol.All(vol.Coerce(int), vol.Range(min=1, max=5)),
+    }
+)
+SCHEMA_GET_RECIPE_COMMENTS = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_SAVE_RECIPE_COMMENT = _entry_schema(
+    {
+        vol.Required(ATTR_RECIPE_ID): cv.string,
+        vol.Required(ATTR_AUTHOR_NAME): cv.string,
+        vol.Required(ATTR_COMMENT): cv.string,
+    }
+)
+SCHEMA_SAVE_FAVORITE_RECIPE = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_REMOVE_FAVORITE_RECIPE = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_GET_RECIPE_CATEGORIES_BY_ID = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
+SCHEMA_GET_PRODUCT_SUBSTITUTES = _entry_schema(
+    {
+        vol.Required(ATTR_STORE_ID): cv.string,
+        vol.Required(ATTR_PRODUCT_ID): cv.string,
+    }
+)
+SCHEMA_SEARCH_RECIPES_BY_EAN = _entry_schema({vol.Required(ATTR_EANS): vol.Any(list, str, dict)})
 
 
 def _get_coordinator(hass: HomeAssistant, entry_id: str | None) -> CoopCoordinator:
@@ -440,7 +779,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         store_id = _resolve_store_id(coordinator, call.data.get(ATTR_STORE_ID))
 
-        info = await coordinator.api_client.get_store_info(store_id)
+        info = await coordinator.api_client.get_store_info(
+            store_id, include_flyers=bool(call.data.get(ATTR_INCLUDE_FLYERS, False))
+        )
         return {"store": _to_dict(info)}
 
     async def handle_get_store_offers(call: ServiceCall) -> ServiceResponse:
@@ -596,6 +937,442 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             "list_id": list_id,
         }
 
+    # --- Extended loyalty / account ---
+    async def handle_get_household(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_household())
+
+    async def handle_get_associations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_associations())
+
+    async def handle_add_household_member(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.add_household_member(
+                call.data[ATTR_SOCIAL_SECURITY_NUMBER]
+            )
+        )
+
+    async def handle_get_eligible_for_points(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return {"eligible_for_points": bool(await coordinator.api_client.get_eligible_for_points())}
+
+    async def handle_get_points_matrix(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_points_matrix(levels=call.data.get(ATTR_LEVELS, 5)))
+
+    async def handle_get_expiring_points(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_expiring_points(call.data[ATTR_YEAR]))
+
+    async def handle_get_monthly_earnings(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_monthly_earnings(
+                call.data[ATTR_YEAR], call.data[ATTR_MONTH]
+            )
+        )
+
+    async def handle_get_previous_summary(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_previous_summary())
+
+    async def handle_get_timeline_summary(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_timeline_summary())
+
+    async def handle_get_consumption(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_consumption())
+
+    async def handle_get_consumption_peer(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_consumption_peer())
+
+    async def handle_get_health_summary(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_health_summary())
+
+    async def handle_get_voucher_details(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_voucher_details(call.data[ATTR_CODE]))
+
+    async def handle_purchase_offer(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.purchase_offer(
+            call.data[ATTR_OFFER_IDENTIFIER], call.data.get(ATTR_PAYLOAD)
+        )
+        await coordinator.async_request_refresh()
+        return {"success": True, **_result(result)}
+
+    def _txn_kwargs(call: ServiceCall) -> dict[str, Any]:
+        return {
+            "from_date": call.data.get(ATTR_FROM_DATE),
+            "to_date": call.data.get(ATTR_TO_DATE),
+            "year": call.data.get(ATTR_YEAR),
+            "month": call.data.get(ATTR_MONTH),
+            "page": call.data.get(ATTR_PAGE, 0),
+            "size": call.data.get(ATTR_SIZE, 5),
+        }
+
+    async def handle_get_point_transactions(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_point_transactions(**_txn_kwargs(call)))
+
+    async def handle_get_point_withdrawals(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_point_withdrawals(**_txn_kwargs(call)))
+
+    async def handle_get_bonus_transactions(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_bonus_transactions(**_txn_kwargs(call)))
+
+    async def handle_get_connected_cards(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_connected_cards(), key="connected_cards")
+
+    async def handle_add_connected_card(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.add_connected_card(call.data[ATTR_PAYLOAD]))
+
+    async def handle_delete_connected_card(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.delete_connected_card(call.data[ATTR_CARD_ID]))
+
+    # --- Stores ---
+    async def handle_get_stores_by_ids(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_stores_by_ids(call.data[ATTR_STORE_IDS]), key="stores")
+
+    async def handle_add_favorite_store(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.add_favorite_store(call.data[ATTR_LEDGER_ID])
+        await coordinator.async_request_refresh()
+        return {"success": True, **_result(result)}
+
+    async def handle_remove_favorite_store(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.remove_favorite_store(call.data[ATTR_LEDGER_ID])
+        await coordinator.async_request_refresh()
+        return {"success": True, **_result(result)}
+
+    async def handle_get_store_sub_pages(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_store_sub_pages(call.data[ATTR_LEDGER_ID]), key="sub_pages")
+
+    async def handle_get_store_campaign_page(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        page = await coordinator.api_client.get_store_campaign_page(call.data[ATTR_NAME])
+        return {"success": True, "campaign_page": _to_dict(page) if page is not None else None}
+
+    # --- Profile ---
+    async def handle_get_profile(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        profile = await coordinator.api_client.get_profile()
+        return {"profile": _to_dict(profile) if profile is not None else None}
+
+    async def handle_create_default_profile(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.create_default_profile())
+
+    async def handle_update_profile(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.update_profile(call.data[ATTR_PAYLOAD]))
+
+    async def handle_get_favorite_products(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_favorite_products(), key="favorite_products")
+
+    async def handle_add_favorite_product(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.add_favorite_product(call.data[ATTR_PRODUCT_ID]))
+
+    async def handle_remove_favorite_product(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.remove_favorite_product(call.data[ATTR_PRODUCT_ID]))
+
+    async def handle_get_current_user(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_current_user())
+
+    # --- Smart shopping lists ---
+    async def handle_get_smart_shopping_lists(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_smart_shopping_lists())
+
+    async def handle_get_smart_shopping_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.get_smart_shopping_list(call.data[ATTR_LIST_ID])
+        if hasattr(result, "model_dump") or hasattr(result, "to_dict"):
+            return {"success": True, **_result(result)}
+        return {"success": True, "result": result}
+
+    async def handle_get_suggested_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_suggested_list())
+
+    async def handle_save_suggested_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.save_suggested_list(
+            call.data[ATTR_NAME], call.data[ATTR_PRODUCTS]
+        )
+        return {"success": True, **_result(result)}
+
+    async def handle_search_ingredients(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.search_ingredients(call.data[ATTR_NAME]), key="ingredients")
+
+    async def handle_get_grouped_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_grouped_recommendations(amount=call.data.get(ATTR_AMOUNT, 150)))
+
+    async def handle_rename_smart_shopping_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.rename_smart_shopping_list(
+            call.data[ATTR_LIST_ID], call.data[ATTR_NAME]
+        )
+        return {"success": True, **_result(result)}
+
+    async def handle_add_recipe_to_smart_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.add_recipe_to_smart_list(
+            call.data[ATTR_LIST_ID], call.data[ATTR_RECIPE_ID], call.data.get(ATTR_PRODUCTS)
+        )
+        return {"success": True, **_result(result)}
+
+    async def handle_remove_recipe_from_smart_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.remove_recipe_from_smart_list(
+            call.data[ATTR_LIST_ID], call.data[ATTR_RECIPE_ID]
+        )
+        return {"success": True, **_result(result)}
+
+    # --- Personalization search ---
+    async def handle_search_products(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_products(
+                call.data[ATTR_QUERY],
+                store_id=call.data.get(ATTR_STORE_ID),
+                page=call.data.get(ATTR_PAGE, 0),
+                take=call.data.get(ATTR_TAKE, 20),
+                quick_search=call.data.get(ATTR_QUICK_SEARCH, False),
+            )
+        )
+
+    async def handle_search_stores_query(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_stores_query(
+                call.data[ATTR_QUERY], take=call.data.get(ATTR_TAKE, 4)
+            )
+        )
+
+    async def handle_search_entities(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_entities(
+                call.data[ATTR_QUERY],
+                take=call.data.get(ATTR_TAKE, 20),
+                page=call.data.get(ATTR_PAGE, 0),
+            )
+        )
+
+    async def handle_search_entities_by_attribute(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_entities_by_attribute(
+                call.data[ATTR_BODY], store_id=call.data.get(ATTR_STORE_ID)
+            )
+        )
+
+    async def handle_search_entities_by_id(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_entities_by_id(
+                call.data[ATTR_IDS], store_id=call.data.get(ATTR_STORE_ID)
+            ),
+            key="entities",
+        )
+
+    async def handle_search_pointshop_by_id(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_pointshop_by_id(call.data[ATTR_IDS]),
+            key="entities",
+        )
+
+    async def handle_search_pointshop(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.search_pointshop(
+                call.data.get(ATTR_QUERY, ""),
+                take=call.data.get(ATTR_TAKE, 20),
+                page=call.data.get(ATTR_PAGE, 0),
+            )
+        )
+
+    async def handle_autocomplete(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.autocomplete(
+                call.data[ATTR_QUERY], take=call.data.get(ATTR_TAKE, 5)
+            )
+        )
+
+    async def handle_get_related_products(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_related_products(
+                call.data[ATTR_PRODUCT_ID],
+                take=call.data.get(ATTR_TAKE, 10),
+                store_id=call.data.get(ATTR_STORE_ID),
+            )
+        )
+
+    async def handle_get_related_products_multiple(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_related_products_multiple(
+                call.data[ATTR_PRODUCT_IDS],
+                take=call.data.get(ATTR_TAKE, 10),
+                store_id=call.data.get(ATTR_STORE_ID),
+            )
+        )
+
+    async def handle_get_product_promotions(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_product_promotions(
+                call.data[ATTR_BODY], store_id=call.data.get(ATTR_STORE_ID)
+            )
+        )
+
+    async def handle_get_popular_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_popular_recommendations(
+                store_id=call.data.get(ATTR_STORE_ID), take=call.data.get(ATTR_TAKE, 20)
+            )
+        )
+
+    async def handle_get_basket_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_basket_recommendations(
+                call.data[ATTR_BODY], store_id=call.data.get(ATTR_STORE_ID)
+            )
+        )
+
+    async def handle_get_complementary_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_complementary_recommendations(
+                call.data[ATTR_BODY], store_id=call.data.get(ATTR_STORE_ID)
+            )
+        )
+
+    async def handle_get_recent_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_recent_recommendations(
+                behavior_type=call.data.get(ATTR_BEHAVIOR_TYPE),
+                page=call.data.get(ATTR_PAGE, 0),
+                take=call.data.get(ATTR_TAKE, 20),
+                store_id=call.data.get(ATTR_STORE_ID),
+            )
+        )
+
+    async def handle_get_recent_recipe_recommendations(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_recent_recipe_recommendations(
+                take=call.data.get(ATTR_TAKE, 20),
+                page=call.data.get(ATTR_PAGE, 0),
+                behavior_type=call.data.get(ATTR_BEHAVIOR_TYPE),
+            )
+        )
+
+    async def handle_get_article_sustainability(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_article_sustainability(call.data[ATTR_ARTICLE_ID]))
+
+    # --- Recipe extras ---
+    async def handle_get_recipe_rating(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_recipe_rating(call.data[ATTR_RECIPE_ID]))
+
+    async def handle_get_my_recipe_rating(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_my_recipe_rating(call.data[ATTR_RECIPE_ID]))
+
+    async def handle_rate_recipe(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.rate_recipe(
+                call.data[ATTR_RECIPE_ID], call.data[ATTR_RATING]
+            )
+        )
+
+    async def handle_get_recipe_comments(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_recipe_comments(call.data[ATTR_RECIPE_ID]), key="comments")
+
+    async def handle_save_recipe_comment(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.save_recipe_comment(
+                call.data[ATTR_RECIPE_ID],
+                call.data[ATTR_AUTHOR_NAME],
+                call.data[ATTR_COMMENT],
+            )
+        )
+
+    async def handle_get_favorite_recipes(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.get_favorite_recipes(), key="recipes")
+
+    async def handle_save_favorite_recipe(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return {
+            "success": True,
+            "favorite": bool(await coordinator.api_client.save_favorite_recipe(call.data[ATTR_RECIPE_ID])),
+        }
+
+    async def handle_remove_favorite_recipe(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return {
+            "success": True,
+            "favorite": bool(await coordinator.api_client.remove_favorite_recipe(call.data[ATTR_RECIPE_ID])),
+        }
+
+    async def handle_get_recipe_category_list(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.get_recipe_category_list()
+        if isinstance(result, list):
+            return {"success": True, "categories": result}
+        return {"success": True, **_result(result)}
+
+    async def handle_get_recipe_categories_by_id(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        result = await coordinator.api_client.get_recipe_categories_by_id(call.data[ATTR_RECIPE_ID])
+        if isinstance(result, list):
+            return {"success": True, "categories": result}
+        return {"success": True, **_result(result)}
+
+    async def handle_get_product_substitutes(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(
+            await coordinator.api_client.get_product_substitutes(
+                call.data[ATTR_STORE_ID], call.data[ATTR_PRODUCT_ID]
+            )
+        )
+
+    async def handle_search_recipes_by_ean(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        return _result(await coordinator.api_client.search_recipes_by_ean(call.data[ATTR_EANS]))
+
     resp_kwargs = (
         {"supports_response": OPTIONAL_RESPONSE}
         if OPTIONAL_RESPONSE is not None
@@ -651,7 +1428,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         SERVICE_GET_STORE_INFO,
         handle_get_store_info,
-        schema=SCHEMA_STORE,
+        schema=SCHEMA_STORE_INFO,
         **resp_kwargs,
     )
     hass.services.async_register(
@@ -696,3 +1473,77 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=SCHEMA_GET_PURCHASE_HISTORY,
         **resp_kwargs,
     )
+    _REG = [
+        (SERVICE_GET_HOUSEHOLD, handle_get_household, SCHEMA_GET_HOUSEHOLD),
+        (SERVICE_GET_ASSOCIATIONS, handle_get_associations, SCHEMA_GET_ASSOCIATIONS),
+        (SERVICE_ADD_HOUSEHOLD_MEMBER, handle_add_household_member, SCHEMA_ADD_HOUSEHOLD_MEMBER),
+        (SERVICE_GET_ELIGIBLE_FOR_POINTS, handle_get_eligible_for_points, SCHEMA_GET_ELIGIBLE_FOR_POINTS),
+        (SERVICE_GET_POINTS_MATRIX, handle_get_points_matrix, SCHEMA_GET_POINTS_MATRIX),
+        (SERVICE_GET_EXPIRING_POINTS, handle_get_expiring_points, SCHEMA_GET_EXPIRING_POINTS),
+        (SERVICE_GET_MONTHLY_EARNINGS, handle_get_monthly_earnings, SCHEMA_GET_MONTHLY_EARNINGS),
+        (SERVICE_GET_PREVIOUS_SUMMARY, handle_get_previous_summary, SCHEMA_GET_PREVIOUS_SUMMARY),
+        (SERVICE_GET_TIMELINE_SUMMARY, handle_get_timeline_summary, SCHEMA_GET_TIMELINE_SUMMARY),
+        (SERVICE_GET_CONSUMPTION, handle_get_consumption, SCHEMA_GET_CONSUMPTION),
+        (SERVICE_GET_CONSUMPTION_PEER, handle_get_consumption_peer, SCHEMA_GET_CONSUMPTION_PEER),
+        (SERVICE_GET_HEALTH_SUMMARY, handle_get_health_summary, SCHEMA_GET_HEALTH_SUMMARY),
+        (SERVICE_GET_VOUCHER_DETAILS, handle_get_voucher_details, SCHEMA_GET_VOUCHER_DETAILS),
+        (SERVICE_PURCHASE_OFFER, handle_purchase_offer, SCHEMA_PURCHASE_OFFER),
+        (SERVICE_GET_POINT_TRANSACTIONS, handle_get_point_transactions, SCHEMA_GET_POINT_TRANSACTIONS),
+        (SERVICE_GET_POINT_WITHDRAWALS, handle_get_point_withdrawals, SCHEMA_GET_POINT_WITHDRAWALS),
+        (SERVICE_GET_BONUS_TRANSACTIONS, handle_get_bonus_transactions, SCHEMA_GET_BONUS_TRANSACTIONS),
+        (SERVICE_GET_CONNECTED_CARDS, handle_get_connected_cards, SCHEMA_GET_CONNECTED_CARDS),
+        (SERVICE_ADD_CONNECTED_CARD, handle_add_connected_card, SCHEMA_ADD_CONNECTED_CARD),
+        (SERVICE_DELETE_CONNECTED_CARD, handle_delete_connected_card, SCHEMA_DELETE_CONNECTED_CARD),
+        (SERVICE_GET_STORES_BY_IDS, handle_get_stores_by_ids, SCHEMA_GET_STORES_BY_IDS),
+        (SERVICE_ADD_FAVORITE_STORE, handle_add_favorite_store, SCHEMA_ADD_FAVORITE_STORE),
+        (SERVICE_REMOVE_FAVORITE_STORE, handle_remove_favorite_store, SCHEMA_REMOVE_FAVORITE_STORE),
+        (SERVICE_GET_STORE_SUB_PAGES, handle_get_store_sub_pages, SCHEMA_GET_STORE_SUB_PAGES),
+        (SERVICE_GET_STORE_CAMPAIGN_PAGE, handle_get_store_campaign_page, SCHEMA_GET_STORE_CAMPAIGN_PAGE),
+        (SERVICE_GET_PROFILE, handle_get_profile, SCHEMA_GET_PROFILE),
+        (SERVICE_CREATE_DEFAULT_PROFILE, handle_create_default_profile, SCHEMA_CREATE_DEFAULT_PROFILE),
+        (SERVICE_UPDATE_PROFILE, handle_update_profile, SCHEMA_UPDATE_PROFILE),
+        (SERVICE_GET_FAVORITE_PRODUCTS, handle_get_favorite_products, SCHEMA_GET_FAVORITE_PRODUCTS),
+        (SERVICE_ADD_FAVORITE_PRODUCT, handle_add_favorite_product, SCHEMA_ADD_FAVORITE_PRODUCT),
+        (SERVICE_REMOVE_FAVORITE_PRODUCT, handle_remove_favorite_product, SCHEMA_REMOVE_FAVORITE_PRODUCT),
+        (SERVICE_GET_CURRENT_USER, handle_get_current_user, SCHEMA_GET_CURRENT_USER),
+        (SERVICE_GET_SMART_SHOPPING_LISTS, handle_get_smart_shopping_lists, SCHEMA_GET_SMART_SHOPPING_LISTS),
+        (SERVICE_GET_SMART_SHOPPING_LIST, handle_get_smart_shopping_list, SCHEMA_GET_SMART_SHOPPING_LIST),
+        (SERVICE_GET_SUGGESTED_LIST, handle_get_suggested_list, SCHEMA_GET_SUGGESTED_LIST),
+        (SERVICE_SAVE_SUGGESTED_LIST, handle_save_suggested_list, SCHEMA_SAVE_SUGGESTED_LIST),
+        (SERVICE_SEARCH_INGREDIENTS, handle_search_ingredients, SCHEMA_SEARCH_INGREDIENTS),
+        (SERVICE_GET_GROUPED_RECOMMENDATIONS, handle_get_grouped_recommendations, SCHEMA_GET_GROUPED_RECOMMENDATIONS),
+        (SERVICE_RENAME_SMART_SHOPPING_LIST, handle_rename_smart_shopping_list, SCHEMA_RENAME_SMART_SHOPPING_LIST),
+        (SERVICE_ADD_RECIPE_TO_SMART_LIST, handle_add_recipe_to_smart_list, SCHEMA_ADD_RECIPE_TO_SMART_LIST),
+        (SERVICE_REMOVE_RECIPE_FROM_SMART_LIST, handle_remove_recipe_from_smart_list, SCHEMA_REMOVE_RECIPE_FROM_SMART_LIST),
+        (SERVICE_SEARCH_PRODUCTS, handle_search_products, SCHEMA_SEARCH_PRODUCTS),
+        (SERVICE_SEARCH_STORES_QUERY, handle_search_stores_query, SCHEMA_SEARCH_STORES_QUERY),
+        (SERVICE_SEARCH_ENTITIES, handle_search_entities, SCHEMA_SEARCH_ENTITIES),
+        (SERVICE_SEARCH_ENTITIES_BY_ATTRIBUTE, handle_search_entities_by_attribute, SCHEMA_SEARCH_ENTITIES_BY_ATTRIBUTE),
+        (SERVICE_SEARCH_ENTITIES_BY_ID, handle_search_entities_by_id, SCHEMA_SEARCH_ENTITIES_BY_ID),
+        (SERVICE_SEARCH_POINTSHOP_BY_ID, handle_search_pointshop_by_id, SCHEMA_SEARCH_POINTSHOP_BY_ID),
+        (SERVICE_SEARCH_POINTSHOP, handle_search_pointshop, SCHEMA_SEARCH_POINTSHOP),
+        (SERVICE_AUTOCOMPLETE, handle_autocomplete, SCHEMA_AUTOCOMPLETE),
+        (SERVICE_GET_RELATED_PRODUCTS, handle_get_related_products, SCHEMA_GET_RELATED_PRODUCTS),
+        (SERVICE_GET_RELATED_PRODUCTS_MULTIPLE, handle_get_related_products_multiple, SCHEMA_GET_RELATED_PRODUCTS_MULTIPLE),
+        (SERVICE_GET_PRODUCT_PROMOTIONS, handle_get_product_promotions, SCHEMA_GET_PRODUCT_PROMOTIONS),
+        (SERVICE_GET_POPULAR_RECOMMENDATIONS, handle_get_popular_recommendations, SCHEMA_GET_POPULAR_RECOMMENDATIONS),
+        (SERVICE_GET_BASKET_RECOMMENDATIONS, handle_get_basket_recommendations, SCHEMA_GET_BASKET_RECOMMENDATIONS),
+        (SERVICE_GET_COMPLEMENTARY_RECOMMENDATIONS, handle_get_complementary_recommendations, SCHEMA_GET_COMPLEMENTARY_RECOMMENDATIONS),
+        (SERVICE_GET_RECENT_RECOMMENDATIONS, handle_get_recent_recommendations, SCHEMA_GET_RECENT_RECOMMENDATIONS),
+        (SERVICE_GET_RECENT_RECIPE_RECOMMENDATIONS, handle_get_recent_recipe_recommendations, SCHEMA_GET_RECENT_RECIPE_RECOMMENDATIONS),
+        (SERVICE_GET_ARTICLE_SUSTAINABILITY, handle_get_article_sustainability, SCHEMA_GET_ARTICLE_SUSTAINABILITY),
+        (SERVICE_GET_RECIPE_RATING, handle_get_recipe_rating, SCHEMA_GET_RECIPE_RATING),
+        (SERVICE_GET_MY_RECIPE_RATING, handle_get_my_recipe_rating, SCHEMA_GET_MY_RECIPE_RATING),
+        (SERVICE_RATE_RECIPE, handle_rate_recipe, SCHEMA_RATE_RECIPE),
+        (SERVICE_GET_RECIPE_COMMENTS, handle_get_recipe_comments, SCHEMA_GET_RECIPE_COMMENTS),
+        (SERVICE_SAVE_RECIPE_COMMENT, handle_save_recipe_comment, SCHEMA_SAVE_RECIPE_COMMENT),
+        (SERVICE_GET_FAVORITE_RECIPES, handle_get_favorite_recipes, SCHEMA_GET_FAVORITE_RECIPES),
+        (SERVICE_SAVE_FAVORITE_RECIPE, handle_save_favorite_recipe, SCHEMA_SAVE_FAVORITE_RECIPE),
+        (SERVICE_REMOVE_FAVORITE_RECIPE, handle_remove_favorite_recipe, SCHEMA_REMOVE_FAVORITE_RECIPE),
+        (SERVICE_GET_RECIPE_CATEGORY_LIST, handle_get_recipe_category_list, SCHEMA_GET_RECIPE_CATEGORY_LIST),
+        (SERVICE_GET_RECIPE_CATEGORIES_BY_ID, handle_get_recipe_categories_by_id, SCHEMA_GET_RECIPE_CATEGORIES_BY_ID),
+        (SERVICE_GET_PRODUCT_SUBSTITUTES, handle_get_product_substitutes, SCHEMA_GET_PRODUCT_SUBSTITUTES),
+        (SERVICE_SEARCH_RECIPES_BY_EAN, handle_search_recipes_by_ean, SCHEMA_SEARCH_RECIPES_BY_EAN),
+    ]
+    for _svc, _handler, _schema in _REG:
+        hass.services.async_register(DOMAIN, _svc, _handler, schema=_schema, **resp_kwargs)
