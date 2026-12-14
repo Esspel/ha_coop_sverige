@@ -1,11 +1,11 @@
 {
   "domain": "ha_coop_sverige",
   "name": "Coop Sverige integration",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "documentation": "https://github.com/Esspel/ha_coop_sverige",
   "issue_tracker": "https://github.com/Esspel/ha_coop_sverige/issues",
   "dependencies": ["http", "frontend"],
-  "requirements": ["git+https://github.com/Esspel/coop-api@9e817b568579ea2abbeb080970115dda20c7f0db#egg=coop-api"],
+  "requirements": ["git+https://github.com/Esspel/coop-api@de516721beb139ac1b6feb69cc56ff5c552ad684#egg=coop-api"],
   "codeowners": [
     "@esspel"
   ],
