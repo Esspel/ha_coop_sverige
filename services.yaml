@@ -321,11 +321,11 @@ activate_offer:
 
 add_offer_to_shopping_list:
   name: Lägg erbjudande i inköpslista
-  description: Lägger ett personligt erbjudande (aktivt eller ej aktiverat) som produkt i en Coop-inköpslista.
+  description: Lägger ett personligt erbjudande (aktivt eller ej aktiverat) som produkt i en Coop-inköpslista. Butikserbjudanden (campaign-/deal-ID) läggs till via samma erbjudande-endpoint med campaign-ID som offerIdentifier; de aktiveras aldrig.
   fields:
     offer_identifier:
       name: Erbjudande-ID
-      description: Unikt identifier för erbjudandet (från offerPropositions eller inactive).
+      description: Unikt identifier för erbjudandet (från offerPropositions eller inactive), eller campaign-ID för butikserbjudanden.
       required: true
       example: "01a22fadc351612665d1f4699c5a76bf"
       selector:

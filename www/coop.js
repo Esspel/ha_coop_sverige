@@ -338,7 +338,7 @@ class CoopShoppingListCard extends HTMLElement {
         const isStore = o._offerType === 'store';
         const name = isStore
           ? (o.name || o.productName || o.title || 'Butiks erbjudande')
-          : (o.name || (o.offer && o.offer.name) || o.title || 'Personligt erbjudande');
+          : (o.name || o.title || (o.offer_data && (o.offer_data.name || o.offer_data.title)) || (o.offer && o.offer.name) || (o.raw && o.raw.offer && (o.raw.offer.name || o.raw.offer.title)) || 'Personligt erbjudande');
         const identifier = isStore
           ? (o.id || o.productId || o.identifier || `store-${idx}`)
           : (o.identifier || (o.offer && o.offer.identifier) || o.id || idx);

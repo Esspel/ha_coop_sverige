@@ -52,10 +52,14 @@ class CoopRecipeSearchCard extends HTMLElement {
     }
 
     try {
+      // 5th arg returnResponse=true: without it HA resolves {} and the
+      // search looks empty ("Inga recept hittades").
       const response = await hass.callService(
         'ha_coop_sverige',
         'search_recipes',
-        { query: query }
+        { query: query },
+        {},
+        true
       );
       // HA ≥ 2024.7 returns the response object directly; older versions
       // may wrap it in a ServiceCallResponse with .getResponse().

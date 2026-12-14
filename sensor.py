@@ -112,10 +112,19 @@ def _normalize_offers(offers_list: Any) -> list[dict[str, Any]]:
     for offer in offers_list or []:
         if not isinstance(offer, dict):
             continue
-        offer_data = offer.get("offer") or {}
+        # Coordinator stores PersonalOffer.model_dump() dicts: inner offer lives
+        # under "offer_data" (proposition under "raw"), not "offer".
+        offer_data = (
+            offer.get("offer_data")
+            or offer.get("offer")
+            or (offer.get("raw") or {}).get("offer")
+            or {}
+        )
         normalized.append(
             {
                 **offer_data,
+                "title": offer.get("title") or offer_data.get("title"),
+                "description": offer.get("description") or offer_data.get("description"),
                 "identifier": offer.get("identifier")
                 or offer.get("id")
                 or offer_data.get("identifier")

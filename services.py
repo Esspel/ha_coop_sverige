@@ -149,6 +149,17 @@ from .coordinator import CoopCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 
+def _recipe_rating(item_data: dict[str, Any]) -> float | None:
+    """Parse average rating tolerantly (API may send str or missing key)."""
+    raw = (
+        item_data.get("average_rating")
+        or item_data.get("averageRating")
+        or item_data.get("rating")
+    )
+    try:
+        return float(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
 
 
 def normalize_unit(unit: str | None) -> str:
@@ -820,11 +831,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     items.append({
                         "id": item_data.get("id"),
                         "external_id": item_data.get("externalId"),
-                        "name": str(item_data.get("name") or ""),
-                        "description": str(item_data.get("preamble") or item_data.get("description") or item_data.get("alternative_title") or ""),
+                        "name": str(item_data.get("name") or item_data.get("title") or ""),
+                        "description": str(item_data.get("preamble") or item_data.get("description") or item_data.get("alternative_title") or item_data.get("shortDescription") or ""),
                         "url": str(item_data.get("url") or ""),
-                        "image": str(item_data.get("image_url") or item_data.get("imageUrl") or ""),
-                        "rating": float(item_data["average_rating"]) if item_data.get("average_rating") is not None else None,
+                        "image": str(item_data.get("image_url") or item_data.get("imageUrl") or item_data.get("image") or ""),
+                        "rating": _recipe_rating(item_data),
                         "cooking_time": item_data.get("cooking_time"),
                         "servings": item_data.get("yield_value"),
                         "categories": item_data.get("categories") or [],
@@ -914,10 +925,39 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     offer = candidate
                     break
 
-        if offer is None:
-            raise HomeAssistantError(f"Offer not found: {identifier}")
-
         list_id = await _resolve_list_id(coordinator, call.data.get(ATTR_LIST_ID))
+
+        if offer is None:
+            # Store offers are campaign deals (DKE), not personal offers (GKE):
+            # they are never activated (activate_offer 404s on them). Pass the
+            # Deal through so the library sends campaign id + offerType="DKE".
+            store_offers = (
+                coordinator.data.get("primary_store_offers") if coordinator.data else None
+            )
+            deal = None
+            for candidate in parse_store_deals(store_offers):
+                if str(candidate.id) == str(identifier) or str(candidate.campaign_id) == str(identifier):
+                    deal = candidate
+                    break
+            if deal is None:
+                raise HomeAssistantError(f"Offer not found: {identifier}")
+            offer = deal
+            try:
+                await coordinator.api_client.add_offer_to_shopping_list(
+                    shopping_list_id=list_id,
+                    offer=offer,
+                )
+            except Exception as err:
+                _LOGGER.error("Failed to add store offer %s to list %s: %s", identifier, list_id, err)
+                raise HomeAssistantError(
+                    f"Failed to add offer {identifier} to list {list_id}: {err}"
+                ) from err
+            await coordinator.async_request_refresh()
+            return {
+                "success": True,
+                "offer_identifier": identifier,
+                "list_id": list_id,
+            }
 
         try:
             await coordinator.api_client.add_offer_to_shopping_list(

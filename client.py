@@ -14,6 +14,7 @@ from coop_api import (
     Consumption,
     CoopAsyncClient,
     CurrentUser,
+    Deal,
     ExpiringPoints,
     FavoriteProduct,
     GroupedRecommendations,
@@ -269,6 +270,29 @@ class CoopAPIClient:
         offer: Any,
     ) -> Any:
         """Add an offer to a shopping list as a product row."""
+        if isinstance(offer, Deal):
+            return await self._client.add_deal_to_shopping_list(shopping_list_id, offer)
+        if isinstance(offer, dict):
+            # Callers pass coordinator model_dump() dicts; library expects a
+            # PersonalOffer (dereferences .offer_data / .identifier).
+            offer_data = (
+                offer.get("offer_data")
+                or offer.get("offer")
+                or (offer.get("raw") or {}).get("offer")
+                or {}
+            )
+            inner_title = offer_data.get("title") or offer_data.get("name")
+            raw = offer.get("raw") if isinstance(offer.get("raw"), dict) else offer
+            offer = PersonalOffer(
+                identifier=str(
+                    offer.get("identifier") or offer.get("id") or offer_data.get("identifier") or ""
+                ),
+                title=str(offer.get("title") or inner_title or ""),
+                description=str(offer.get("description") or offer_data.get("description") or ""),
+                status=offer.get("status"),
+                offer_data=offer_data if isinstance(offer_data, dict) else {},
+                raw=raw,
+            )
         return await self._client.add_offer_to_shopping_list(shopping_list_id, offer)
 
     # --- Favorite Stores ---
