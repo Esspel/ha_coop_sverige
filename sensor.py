@@ -178,7 +178,7 @@ class CoopStoreOffersSensor(CoopSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         deals = self._deals()
-        return {"deals": [deal.to_dict() for deal in deals]} if deals else {}
+        return {"deals": [{k: v for k, v in deal.to_dict().items() if k != "raw"} for deal in deals]} if deals else {}
 
 
 class CoopPrimaryStoreSensor(CoopSensor):

@@ -261,6 +261,11 @@ search_recipes:
       name: Kategorier
       description: Filtrera sökningen efter receptkategorier.
       required: false
+      fields:
+        category:
+          name: Kategori
+          selector:
+            text: {}
       selector:
         list:
           selector:
