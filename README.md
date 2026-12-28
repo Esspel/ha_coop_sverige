@@ -323,6 +323,15 @@ data:
   list_id: "3102741"
 ```
 
+#### `ha_coop_sverige.add_recipe_to_shopping_list`
+Lägger ett recepts ingredienser på en vanlig (icke-smart) Coop-inköpslista med v2 API:et. Om `ingredients` utelämnas hämtas receptets detalj (offentlig endpoint) och alla ingredienser läggs till; ange `ingredients` för att lägga till en del eller ändra kvantiteter. `list_id` är valfritt – annars används första listan. Integrationen hämtar inköpslistan efteråt så att todo-sensorn uppdateras.
+```yaml
+action: ha_coop_sverige.add_recipe_to_shopping_list
+data:
+  recipe_id: "4628368"
+  list_id: "3134989"
+```
+
 ---
 
 ## 💡 Automations-exempel
@@ -334,21 +343,10 @@ trigger:
   - platform: state
     entity_id: input_button.handla_pannkakor
 action:
-  - action: ha_coop_sverige.add_item
+  - action: ha_coop_sverige.add_recipe_to_shopping_list
     data:
-      name: "Mjölk"
-      quantity: "1"
-      unit: "l"
-  - action: ha_coop_sverige.add_item
-    data:
-      name: "Ägg 6-pack"
-      quantity: "1"
-      unit: "st"
-  - action: ha_coop_sverige.add_item
-    data:
-      name: "Vetemjöl"
-      quantity: "1"
-      unit: "kg"
+      recipe_id: "4628368"   # byt mot det aktuella receptets externa ID
+      list_id: "3134989"     # byt mot önskad inköpslista
 ```
 
 ---

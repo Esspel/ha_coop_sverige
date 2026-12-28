@@ -102,6 +102,36 @@ def test_client_converts_dict_offer_to_personal_offer():
     assert passed.offer_data  # library dereferences this; a dict used to crash here
 
 
+def test_add_recipe_to_shopping_list_service():
+    upstream = MagicMock()
+    upstream.get_shopping_lists = AsyncMock(return_value=[{"ID": "3134989", "Name": "Test"}])
+    upstream.add_recipe_to_shopping_list = AsyncMock(
+        return_value={
+            "result": {},
+            "recipe_id": "4628368",
+            "internal_recipe_id": "12833",
+            "ingredient_count": 10,
+        }
+    )
+    api = _make_client(upstream)
+    coord = _Coord({}, api)
+    handlers = _capture_handlers(coord)
+
+    result = asyncio.run(
+        handlers["add_recipe_to_shopping_list"](
+            SimpleNamespace(data={"list_id": "3134989", "recipe_id": "4628368"})
+        )
+    )
+    assert result == {
+        "success": True,
+        "list_id": "3134989",
+        "recipe_id": "4628368",
+        "ingredient_count": 10,
+        "internal_recipe_id": "12833",
+    }
+    upstream.add_recipe_to_shopping_list.assert_awaited_once_with("3134989", "4628368", None)
+
+
 def test_add_personal_offer_via_service():
     upstream = MagicMock()
     upstream.add_offer_to_shopping_list = AsyncMock(return_value="ok")

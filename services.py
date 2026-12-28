@@ -31,6 +31,7 @@ from .const import (
     ATTR_FROM_DATE,
     ATTR_IDS,
     ATTR_INCLUDE_FLYERS,
+    ATTR_INGREDIENTS,
     ATTR_IS_CHECKED,
     ATTR_LEDGER_ID,
     ATTR_LEVELS,
@@ -65,6 +66,7 @@ from .const import (
     SERVICE_ADD_HOUSEHOLD_MEMBER,
     SERVICE_ADD_ITEM,
     SERVICE_ADD_OFFER_TO_SHOPPING_LIST,
+    SERVICE_ADD_RECIPE_TO_SHOPPING_LIST,
     SERVICE_ADD_RECIPE_TO_SMART_LIST,
     SERVICE_AUTOCOMPLETE,
     SERVICE_CLEAR_COMPLETED,
@@ -447,6 +449,13 @@ SCHEMA_ADD_RECIPE_TO_SMART_LIST = _entry_schema(
         vol.Required(ATTR_LIST_ID): cv.string,
         vol.Required(ATTR_RECIPE_ID): cv.string,
         vol.Optional(ATTR_PRODUCTS): vol.Any(list, dict),
+    }
+)
+SCHEMA_ADD_RECIPE_TO_SHOPPING_LIST = _entry_schema(
+    {
+        vol.Required(ATTR_RECIPE_ID): cv.string,
+        vol.Optional(ATTR_LIST_ID): cv.string,
+        vol.Optional(ATTR_INGREDIENTS): vol.Any(list, dict),
     }
 )
 SCHEMA_REMOVE_RECIPE_FROM_SMART_LIST = _entry_schema(
@@ -1207,6 +1216,24 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         )
         return {"success": True, **_result(result)}
 
+    async def handle_add_recipe_to_shopping_list(call: ServiceCall) -> ServiceResponse:
+        """Add a recipe (and its ingredients) to a regular shopping list."""
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        list_id = await _resolve_list_id(coordinator, call.data.get(ATTR_LIST_ID))
+        recipe_id = call.data[ATTR_RECIPE_ID]
+        result = await coordinator.api_client.add_recipe_to_shopping_list(
+            list_id, recipe_id, call.data.get(ATTR_INGREDIENTS)
+        )
+        await coordinator.async_request_refresh()
+        data = result if isinstance(result, dict) else {}
+        return {
+            "success": True,
+            "list_id": list_id,
+            "recipe_id": recipe_id,
+            "ingredient_count": data.get("ingredient_count"),
+            "internal_recipe_id": data.get("internal_recipe_id"),
+        }
+
     async def handle_remove_recipe_from_smart_list(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         result = await coordinator.api_client.remove_recipe_from_smart_list(
@@ -1573,6 +1600,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         (SERVICE_GET_GROUPED_RECOMMENDATIONS, handle_get_grouped_recommendations, SCHEMA_GET_GROUPED_RECOMMENDATIONS),
         (SERVICE_RENAME_SMART_SHOPPING_LIST, handle_rename_smart_shopping_list, SCHEMA_RENAME_SMART_SHOPPING_LIST),
         (SERVICE_ADD_RECIPE_TO_SMART_LIST, handle_add_recipe_to_smart_list, SCHEMA_ADD_RECIPE_TO_SMART_LIST),
+        (SERVICE_ADD_RECIPE_TO_SHOPPING_LIST, handle_add_recipe_to_shopping_list, SCHEMA_ADD_RECIPE_TO_SHOPPING_LIST),
         (SERVICE_REMOVE_RECIPE_FROM_SMART_LIST, handle_remove_recipe_from_smart_list, SCHEMA_REMOVE_RECIPE_FROM_SMART_LIST),
         (SERVICE_SEARCH_PRODUCTS, handle_search_products, SCHEMA_SEARCH_PRODUCTS),
         (SERVICE_SEARCH_STORES_QUERY, handle_search_stores_query, SCHEMA_SEARCH_STORES_QUERY),

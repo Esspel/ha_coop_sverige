@@ -419,6 +419,12 @@ class CoopAPIClient:
         """Add a recipe to a smart shopping list."""
         return await self._client.add_recipe_to_smart_list(list_id, recipe_id, ingredients)
 
+    async def add_recipe_to_shopping_list(
+        self, shopping_list_id: str | int, recipe_id: str | int, ingredients: Any = None
+    ) -> Any:
+        """Add a recipe to a regular shopping list (requires session cookie)."""
+        return await self._client.add_recipe_to_shopping_list(shopping_list_id, recipe_id, ingredients)
+
     async def remove_recipe_from_smart_list(self, list_id: str | int, recipe_id: str | int) -> Any:
         """Remove a recipe from a smart shopping list."""
         return await self._client.remove_recipe_from_smart_list(list_id, recipe_id)

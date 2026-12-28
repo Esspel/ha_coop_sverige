@@ -1135,6 +1135,39 @@ add_recipe_to_smart_list:
       selector:
         text: {}
 
+add_recipe_to_shopping_list:
+  name: Lägg recept i inköpslista
+  description: >-
+    Lägger ett recepts ingredienser på en vanlig Coop-inköpslista (inte smart lista).
+    Om ingredienser utelämnas läggs hela receptets ingredienser till.
+  fields:
+    list_id:
+      name: Inköpsliste-ID
+      description: ID för inköpslistan. Om tomt används första tillgängliga lista.
+      required: false
+      example: "3134989"
+      selector:
+        text: {}
+    recipe_id:
+      name: Recept-ID
+      description: Receptets externa ID (t.ex. från receptsökning).
+      required: true
+      example: "4628368"
+      selector:
+        text: {}
+    ingredients:
+      name: Ingredienser
+      description: Valfri ingredienslista (JSON-array eller objekt). Om utelämnad läggs hela receptets ingredienser till.
+      required: false
+      selector:
+        object: {}
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
 remove_recipe_from_smart_list:
   name: Ta bort recept från smart lista
   description: Tar bort ett recept från en smart inköpslista.
