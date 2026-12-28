@@ -14,6 +14,7 @@ from coop_api import (
     Consumption,
     CoopAsyncClient,
     CurrentUser,
+    CustomerData,
     Deal,
     ExpiringPoints,
     FavoriteProduct,
@@ -376,6 +377,13 @@ class CoopAPIClient:
         """Get the current user."""
         return await self._client.get_current_user()
 
+    async def get_customer_data(self) -> CustomerData:
+        """Get own customer record (addresses, membership engagement).
+
+        Serialized output redacts socialSecurityNumber (coop-api model).
+        """
+        return await self._client.get_customer_data()
+
     # --- Smart Shopping Lists (requires session cookie) ---
     async def get_smart_shopping_lists(self) -> SmartShoppingListData:
         """Get smart shopping list data."""
@@ -556,10 +564,6 @@ class CoopAPIClient:
     async def get_recipe_categories_by_id(self, recipe_id: str | int) -> Any:
         """Get categories of one recipe."""
         return await self._client.get_recipe_categories_by_id(recipe_id)
-
-    async def get_product_substitutes(self, store_id: str | int, product_substitute_id: str | int) -> Any:
-        """Get product substitutes (requires session cookie)."""
-        return await self._client.get_product_substitutes(store_id, product_substitute_id)
 
     async def search_recipes_by_ean(self, eans: Any) -> Any:
         """Search recipes by EAN (requires session cookie)."""

@@ -966,6 +966,17 @@ get_current_user:
       selector:
         text: {}
 
+get_customer_data:
+  name: Hämta kunduppgifter
+  description: Hämtar egna kunduppgifter (adresser, medlemskap/förening, hushåll). Personnummer maskeras alltid.
+  fields:
+    entry_id:
+      name: Integrations-ID
+      description: Config entry ID (valfritt vid flera konton).
+      required: false
+      selector:
+        text: {}
+
 get_smart_shopping_lists:
   name: Hämta smarta inköpslistor
   description: Hämtar smarta inköpslistor och hushållsmedlemmar.
@@ -1815,31 +1826,6 @@ get_recipe_categories_by_id:
     recipe_id:
       name: Recept-ID
       description: Recept-ID.
-      required: true
-      example: "123456"
-      selector:
-        text: {}
-    entry_id:
-      name: Integrations-ID
-      description: Config entry ID (valfritt vid flera konton).
-      required: false
-      selector:
-        text: {}
-
-get_product_substitutes:
-  name: Hämta produktersättningar
-  description: Hämtar ersättningsprodukter för en produkt i en butik.
-  fields:
-    store_id:
-      name: Butiksnummer
-      description: Butiksnummer.
-      required: true
-      example: "012345"
-      selector:
-        text: {}
-    product_id:
-      name: Produkt-ID
-      description: Produkt-ID som ska ersättas.
       required: true
       example: "123456"
       selector:

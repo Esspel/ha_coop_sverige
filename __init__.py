@@ -4,6 +4,7 @@ from pathlib import Path
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
@@ -92,6 +93,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Migrate old sensor entities to new unique_ids
     await _migrate_old_entities(hass, entry)
 
+    # Remove stale registry leftovers from older integration versions
+    # (entities/devices this version no longer provides, e.g. from
+    # pre-translation_key unique_id schemes, deleted shopping lists or
+    # the fallback todo list). Best-effort: never fail setup over it.
+    try:
+        _cleanup_stale_registry_entries(hass, entry)
+    except Exception:
+        _LOGGER.warning("Failed to clean stale Coop registry entries", exc_info=True)
+
 
 async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Migrate old sensor entities to new unique_ids."""
@@ -138,6 +148,62 @@ async def _migrate_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None
     return True
 
 
+def _cleanup_stale_registry_entries(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove registry entities/devices from older integration versions.
+
+    Entities belonging to this config entry whose unique_id is not in
+    the set the current version provides (coordinator.provided_unique_ids,
+    filled by the sensor/todo platforms during setup) are removed, so
+    renamed/removed sensors and deleted shopping-list todos don't linger
+    as unavailable "ghost" entities. Devices whose DOMAIN identifiers
+    match none of the current config entries are removed too (their
+    entities go with them) — this catches devices created under old
+    identifier schemes that predate the entry_id-based identifier.
+    """
+    entity_reg = er.async_get(hass)
+    coordinator = entry.runtime_data
+    keep_unique_ids = getattr(coordinator, "provided_unique_ids", set()) or set()
+
+    removed_entities = 0
+    for ent in list(entity_reg.entities.values()):
+        if ent.platform != DOMAIN:
+            continue
+        if getattr(ent, "config_entry_id", None) != entry.entry_id:
+            continue
+        if ent.unique_id and ent.unique_id not in keep_unique_ids:
+            _LOGGER.debug(
+                "Removing stale entity %s (unique_id: %s)",
+                ent.entity_id,
+                ent.unique_id,
+            )
+            entity_reg.async_remove(ent.entity_id)
+            removed_entities += 1
+
+    device_reg = dr.async_get(hass)
+    removed_devices = 0
+    if device_reg is not None:
+        keep_device_ids = {
+            e.entry_id for e in hass.config_entries.async_entries(DOMAIN)
+        }
+        for dev in list(device_reg.devices.values()):
+            domain_ids = {value for domain, value in dev.identifiers if domain == DOMAIN}
+            if domain_ids and not (domain_ids & keep_device_ids):
+                _LOGGER.debug(
+                    "Removing stale device %s (identifiers: %s)",
+                    dev.id,
+                    sorted(domain_ids),
+                )
+                device_reg.async_remove_device(dev.id)
+                removed_devices += 1
+
+    if removed_entities or removed_devices:
+        _LOGGER.info(
+            "Cleaned stale Coop registry entries: %s entities, %s devices removed",
+            removed_entities,
+            removed_devices,
+        )
+
+
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload config entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
@@ -151,6 +217,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if coordinator is not None:
             try:
                 await coordinator.api_client.close()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.debug("Failed to close Coop client on unload", exc_info=True)
     return unload_ok

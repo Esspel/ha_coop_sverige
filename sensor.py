@@ -311,4 +311,5 @@ async def async_setup_entry(
         CoopSensor(coordinator, "totala_inkopsvaror", "total_shopping_items", cast=int),
         CoopSensor(coordinator, "opmarkerade_inkopsvaror", "unchecked_shopping_items", cast=int),
     ]
+    coordinator.provided_unique_ids.update(s.unique_id for s in sensors)
     async_add_entities(sensors)

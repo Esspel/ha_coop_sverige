@@ -82,6 +82,7 @@ from .const import (
     SERVICE_GET_CONSUMPTION,
     SERVICE_GET_CONSUMPTION_PEER,
     SERVICE_GET_CURRENT_USER,
+    SERVICE_GET_CUSTOMER_DATA,
     SERVICE_GET_ELIGIBLE_FOR_POINTS,
     SERVICE_GET_EXPIRING_POINTS,
     SERVICE_GET_FAVORITE_PRODUCTS,
@@ -98,7 +99,6 @@ from .const import (
     SERVICE_GET_POPULAR_RECOMMENDATIONS,
     SERVICE_GET_PREVIOUS_SUMMARY,
     SERVICE_GET_PRODUCT_PROMOTIONS,
-    SERVICE_GET_PRODUCT_SUBSTITUTES,
     SERVICE_GET_PROFILE,
     SERVICE_GET_PURCHASE_HISTORY,
     SERVICE_GET_RECENT_RECIPE_RECOMMENDATIONS,
@@ -375,6 +375,7 @@ SCHEMA_GET_PROFILE = _SHARED_ENTRY_ONLY
 SCHEMA_CREATE_DEFAULT_PROFILE = _SHARED_ENTRY_ONLY
 SCHEMA_GET_FAVORITE_PRODUCTS = _SHARED_ENTRY_ONLY
 SCHEMA_GET_CURRENT_USER = _SHARED_ENTRY_ONLY
+SCHEMA_GET_CUSTOMER_DATA = _SHARED_ENTRY_ONLY
 SCHEMA_GET_SMART_SHOPPING_LISTS = _SHARED_ENTRY_ONLY
 SCHEMA_GET_SUGGESTED_LIST = _SHARED_ENTRY_ONLY
 SCHEMA_GET_GROUPED_RECOMMENDATIONS = _entry_schema(
@@ -565,12 +566,6 @@ SCHEMA_SAVE_RECIPE_COMMENT = _entry_schema(
 SCHEMA_SAVE_FAVORITE_RECIPE = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
 SCHEMA_REMOVE_FAVORITE_RECIPE = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
 SCHEMA_GET_RECIPE_CATEGORIES_BY_ID = _entry_schema({vol.Required(ATTR_RECIPE_ID): cv.string})
-SCHEMA_GET_PRODUCT_SUBSTITUTES = _entry_schema(
-    {
-        vol.Required(ATTR_STORE_ID): cv.string,
-        vol.Required(ATTR_PRODUCT_ID): cv.string,
-    }
-)
 SCHEMA_SEARCH_RECIPES_BY_EAN = _entry_schema({vol.Required(ATTR_EANS): vol.Any(list, str, dict)})
 
 
@@ -1162,6 +1157,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         return _result(await coordinator.api_client.get_current_user())
 
+    async def handle_get_customer_data(call: ServiceCall) -> ServiceResponse:
+        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        # CustomerData.model_dump() redacts socialSecurityNumber.
+        return _result(await coordinator.api_client.get_customer_data())
+
     # --- Smart shopping lists ---
     async def handle_get_smart_shopping_lists(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
@@ -1427,14 +1427,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             return {"success": True, "categories": result}
         return {"success": True, **_result(result)}
 
-    async def handle_get_product_substitutes(call: ServiceCall) -> ServiceResponse:
-        coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
-        return _result(
-            await coordinator.api_client.get_product_substitutes(
-                call.data[ATTR_STORE_ID], call.data[ATTR_PRODUCT_ID]
-            )
-        )
-
     async def handle_search_recipes_by_ean(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         return _result(await coordinator.api_client.search_recipes_by_ean(call.data[ATTR_EANS]))
@@ -1572,6 +1564,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         (SERVICE_ADD_FAVORITE_PRODUCT, handle_add_favorite_product, SCHEMA_ADD_FAVORITE_PRODUCT),
         (SERVICE_REMOVE_FAVORITE_PRODUCT, handle_remove_favorite_product, SCHEMA_REMOVE_FAVORITE_PRODUCT),
         (SERVICE_GET_CURRENT_USER, handle_get_current_user, SCHEMA_GET_CURRENT_USER),
+        (SERVICE_GET_CUSTOMER_DATA, handle_get_customer_data, SCHEMA_GET_CUSTOMER_DATA),
         (SERVICE_GET_SMART_SHOPPING_LISTS, handle_get_smart_shopping_lists, SCHEMA_GET_SMART_SHOPPING_LISTS),
         (SERVICE_GET_SMART_SHOPPING_LIST, handle_get_smart_shopping_list, SCHEMA_GET_SMART_SHOPPING_LIST),
         (SERVICE_GET_SUGGESTED_LIST, handle_get_suggested_list, SCHEMA_GET_SUGGESTED_LIST),
@@ -1608,7 +1601,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         (SERVICE_REMOVE_FAVORITE_RECIPE, handle_remove_favorite_recipe, SCHEMA_REMOVE_FAVORITE_RECIPE),
         (SERVICE_GET_RECIPE_CATEGORY_LIST, handle_get_recipe_category_list, SCHEMA_GET_RECIPE_CATEGORY_LIST),
         (SERVICE_GET_RECIPE_CATEGORIES_BY_ID, handle_get_recipe_categories_by_id, SCHEMA_GET_RECIPE_CATEGORIES_BY_ID),
-        (SERVICE_GET_PRODUCT_SUBSTITUTES, handle_get_product_substitutes, SCHEMA_GET_PRODUCT_SUBSTITUTES),
         (SERVICE_SEARCH_RECIPES_BY_EAN, handle_search_recipes_by_ean, SCHEMA_SEARCH_RECIPES_BY_EAN),
     ]
     for _svc, _handler, _schema in _REG:

@@ -76,6 +76,7 @@ async def async_setup_entry(
                 entities_by_id[lid] = entity
                 initial_entities.append(entity)
 
+    coordinator.provided_unique_ids.update(e.unique_id for e in initial_entities)
     async_add_entities(initial_entities)
 
     @callback
@@ -101,6 +102,7 @@ async def async_setup_entry(
                 if lid not in existing_list_ids:
                     existing_list_ids.add(lid)
                     entity = CoopTodoListEntity(coordinator, entry.entry_id, lid)
+                    coordinator.provided_unique_ids.add(entity.unique_id)
                     entities_by_id[lid] = entity
                     async_add_entities([entity])
         else:
@@ -120,6 +122,7 @@ async def async_setup_entry(
         for lid in to_remove:
             entity = entities_by_id.get(lid)
             if entity:
+                coordinator.provided_unique_ids.discard(entity.unique_id)
                 hass.async_create_task(entity.async_remove())
             existing_list_ids.discard(lid)
             entities_by_id.pop(lid, None)
@@ -363,7 +366,7 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                 quantity=quantity,
                 unit=unit,
             )
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             raise HomeAssistantError(f"Failed to add item to Coop list: {err}") from err
         await self.coordinator.async_request_refresh()
 
@@ -403,7 +406,7 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                 external_ingredient_id=existing_product.get("ExternalIngredientID") or existing_product.get("externalIngredientID"),
                 is_checked=is_checked,
             )
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             raise HomeAssistantError(f"Failed to update item on Coop list: {err}") from err
         await self.coordinator.async_request_refresh()
 
@@ -425,6 +428,6 @@ class CoopTodoListEntity(CoordinatorEntity[CoopCoordinator], TodoListEntity):
                 shopping_list_id=target_list_id,
                 product_id=uids,
             )
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             raise HomeAssistantError(f"Failed to delete item from Coop list: {err}") from err
         await self.coordinator.async_request_refresh()

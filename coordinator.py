@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import aiohttp
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -49,6 +48,11 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Använd den redan konfigurerade api_clienten från __init__.py
         # för att undvika flera klientinstanser som delar samma refresh-token
         self.api_client = api_client
+        # Unique_ids för entiteter som nuvarande version faktiskt skapar
+        # (fylls i av sensor-/todo-plattformarna vid setup). Används vid
+        # uppstart för att rensa gamla registry-entities/devices från
+        # tidigare versioner — se __init__._cleanup_stale_registry_entries.
+        self.provided_unique_ids: set[str] = set()
 
         interval_mins = (
             entry.options.get(CONF_SCAN_INTERVAL)
@@ -76,7 +80,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed(f"Authentication failed: {e}") from e
         except CoopAPIError as e:
             raise UpdateFailed(f"Failed to fetch loyalty data: {e}") from e
-        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+        except (TimeoutError, aiohttp.ClientError) as e:
             raise UpdateFailed(f"Network error fetching loyalty: {e}") from e
 
         # 2. Fetch shopping lists
@@ -92,7 +96,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     or raw_lists.get("items")
                     or []
                 )
-        except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
+        except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as e:
             _LOGGER.warning("Failed to fetch shopping lists: %s", e)
 
         # 3. Fetch personal member offers (skipped when a manual store
@@ -117,7 +121,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         or raw_offers.get("items")
                         or []
                     )
-            except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
+            except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as e:
                 _LOGGER.warning("Failed to fetch personal offers: %s", e)
 
         # 4. Fetch favorite stores or manually configured store ledger account
@@ -137,7 +141,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         primary_store_info = primary_store_info.model_dump()  # type: ignore[assignment]
                     elif not isinstance(primary_store_info, dict):
                         primary_store_info = {}
-                except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
+                except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as err:
                     _LOGGER.warning(
                         "Failed to fetch store info for manual ledger %s: %s",
                         manual_ledger_str,
@@ -154,7 +158,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         primary_store_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in offers_list]  # type: ignore[misc]
                     elif isinstance(offers_list, dict):
                         primary_store_offers = offers_list.get("sortingGroups") or offers_list.get("offers") or []
-                except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
+                except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as err:
                     _LOGGER.warning(
                         "Failed to fetch sorting groups for manual ledger %s: %s",
                         manual_ledger_str,
@@ -195,7 +199,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             favorite_stores = (
                                 nearby.get("stores") or nearby.get("items") or []
                             )
-                    except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
+                    except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as err:
                         _LOGGER.debug("Could not fetch nearby stores: %s", err)
 
                 if favorite_stores:
@@ -214,7 +218,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             )
                             if hasattr(primary_store_info, "model_dump"):
                                 primary_store_info = primary_store_info.model_dump()  # type: ignore[assignment]
-                        except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
+                        except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as err:
                             _LOGGER.warning(
                                 "Failed to fetch store info for %s: %s", ledger, err
                             )
@@ -225,13 +229,13 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                                 primary_store_offers = [item.model_dump() if hasattr(item, "model_dump") else item for item in offers_list]  # type: ignore[misc]
                             elif isinstance(offers_list, dict):
                                 primary_store_offers = offers_list.get("sortingGroups") or offers_list.get("offers") or []
-                        except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as err:
+                        except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as err:
                             _LOGGER.warning(
                                 "Failed to fetch sorting groups for store %s: %s",
                                 ledger,
                                 err,
                             )
-        except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
+        except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as e:
             _LOGGER.warning("Failed to fetch stores: %s", e)
 
         # Refetch personal offers scoped to the store when the ledger
@@ -249,7 +253,7 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         or raw_offers.get("items")
                         or []
                     )
-            except (CoopAPIError, CoopAuthError, aiohttp.ClientError, asyncio.TimeoutError) as e:
+            except (TimeoutError, CoopAPIError, CoopAuthError, aiohttp.ClientError) as e:
                 _LOGGER.debug(
                     "Could not refetch personal offers with storeList: %s", e
                 )

@@ -73,6 +73,7 @@ SERVICE_GET_FAVORITE_PRODUCTS = "get_favorite_products"
 SERVICE_ADD_FAVORITE_PRODUCT = "add_favorite_product"
 SERVICE_REMOVE_FAVORITE_PRODUCT = "remove_favorite_product"
 SERVICE_GET_CURRENT_USER = "get_current_user"
+SERVICE_GET_CUSTOMER_DATA = "get_customer_data"
 # Smart shopping lists
 SERVICE_GET_SMART_SHOPPING_LISTS = "get_smart_shopping_lists"
 SERVICE_GET_SMART_SHOPPING_LIST = "get_smart_shopping_list"
@@ -112,7 +113,6 @@ SERVICE_SAVE_FAVORITE_RECIPE = "save_favorite_recipe"
 SERVICE_REMOVE_FAVORITE_RECIPE = "remove_favorite_recipe"
 SERVICE_GET_RECIPE_CATEGORY_LIST = "get_recipe_category_list"
 SERVICE_GET_RECIPE_CATEGORIES_BY_ID = "get_recipe_categories_by_id"
-SERVICE_GET_PRODUCT_SUBSTITUTES = "get_product_substitutes"
 SERVICE_SEARCH_RECIPES_BY_EAN = "search_recipes_by_ean"
 
 # Attributes
