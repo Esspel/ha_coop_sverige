@@ -292,6 +292,7 @@ class CoopAPIClient:
                 status=offer.get("status"),
                 offer_data=offer_data if isinstance(offer_data, dict) else {},
                 raw=raw,
+                offer_type=str(offer.get("offer_type") or offer.get("offerType") or "ADOBE"),
             )
         return await self._client.add_offer_to_shopping_list(shopping_list_id, offer)
 
@@ -428,9 +429,9 @@ class CoopAPIClient:
         """Search stores by query."""
         return await self._client.search_stores_loop(query, take=take)
 
-    async def search_entities(self, query: str, *, take: int = 20, page: int = 0) -> SearchResultsPage:
+    async def search_entities(self, query: str, *, store_id: str | int | None = None, take: int = 20, page: int = 0) -> SearchResultsPage:
         """Search entities."""
-        return await self._client.search_entities(query, take=take, page=page)
+        return await self._client.search_entities(query, store_id=store_id, take=take, page=page)
 
     async def search_entities_by_attribute(
         self, body: dict[str, Any], *, store_id: str | int | None = None
@@ -444,9 +445,12 @@ class CoopAPIClient:
         """Look up entities by ids."""
         return await self._client.search_entities_by_id(ids, store_id=store_id)
 
-    async def search_pointshop_by_id(self, ids: list[str | int]) -> list[SearchEntity]:
-        """Look up pointshop entities by ids."""
-        return await self._client.search_pointshop_by_id(ids)
+    async def search_pointshop_by_id(self, ids: list[str | int], *, store_id: str | int | None = None) -> list[SearchEntity]:
+        """Look up pointshop entities by ids (store params required upstream)."""
+        try:
+            return await self._client.search_pointshop_by_id(ids, store_id=store_id)
+        except TypeError:
+            return await self._client.search_pointshop_by_id(ids)
 
     async def search_pointshop(self, query: str = "", *, take: int = 20, page: int = 0) -> SearchResultsPage:
         """Search the pointshop."""

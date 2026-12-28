@@ -316,6 +316,8 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             current_level = {
                 "label": active_level.get("label"),
                 "amount_required": _to_float(active_level.get("amount_required")),
+                "amount_to": _to_float(active_level.get("amount_to")),
+                "amount_completed": _to_float(active_level.get("amount_completed")),
                 "amount_remaining": _to_float(active_level.get("amount_remaining")),
                 "percentage": _to_float(active_level.get("percentage")),
                 "monetary_earnings": _to_float(active_level.get("monetary_earnings")),
@@ -327,7 +329,11 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         current_amount_required = 0.0
         if active_level:
             current_amount_required = _to_float(active_level.get("amount_required"))
-        for lvl in levels:
+        # Levels must be compared in ladder order, not payload order.
+        for lvl in sorted(
+            (l for l in levels if isinstance(l, dict)),
+            key=lambda l: _to_float(l.get("amount_required")),
+        ):
             if not isinstance(lvl, dict) or lvl.get("current"):
                 continue
             lvl_amount_required = _to_float(lvl.get("amount_required"))
@@ -361,12 +367,18 @@ class CoopCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Failed to fetch expiring points: %s", err)
         bonus_info["points_expiring_soon"] = points_expiring_soon
 
-        # progress_to_next_bonus_level (percentage to next level)
-        next_level = bonus_info.get("next_bonus_level")
-        if next_level:
-            bonus_info["progress_to_next_bonus_level"] = next_level.get("percentage", 0)
-        else:
-            bonus_info["progress_to_next_bonus_level"] = 0
+        # progress_to_next_bonus_level: completion of the CURRENT level
+        # (amount_completed / amount_to); the next level's own percentage
+        # describes that level, not progress toward it.
+        progress = 0.0
+        if active_level:
+            amount_to = _to_float(active_level.get("amount_to"))
+            amount_completed = _to_float(active_level.get("amount_completed"))
+            if amount_to > 0 and amount_completed > 0:
+                progress = amount_completed / amount_to * 100.0
+            else:
+                progress = _to_float(active_level.get("percentage"))
+        bonus_info["progress_to_next_bonus_level"] = round(progress, 1) if progress else 0
 
         # total_savings_last_12_months (same as bonus_earned_last_12_months)
         bonus_info["total_savings_last_12_months"] = yearly.get("monetary_earnings", 0)

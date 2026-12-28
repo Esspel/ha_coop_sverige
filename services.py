@@ -201,6 +201,25 @@ def _to_dict(item: Any) -> Any:
     return item.model_dump() if hasattr(item, "model_dump") else item
 
 
+def _offer_matches(candidate: dict[str, Any], identifier: str) -> bool:
+    """Match a personal-offer dict by hex identifier or numeric offer id.
+
+    Coordinator stores PersonalOffer.model_dump() dicts: the numeric id
+    lives in offer_data/raw.offer, NOT at top level — top-level-only
+    matching missed every id-based lookup.
+    """
+    offer_data = candidate.get("offer_data") or candidate.get("offer") or {}
+    raw_offer = ((candidate.get("raw") or {}).get("offer") if isinstance(candidate.get("raw"), dict) else None) or {}
+    ids = [
+        candidate.get("identifier"),
+        candidate.get("id"),
+        offer_data.get("id") if isinstance(offer_data, dict) else None,
+        offer_data.get("identifier") if isinstance(offer_data, dict) else None,
+        raw_offer.get("id") if isinstance(raw_offer, dict) else None,
+    ]
+    return any(v is not None and str(v) == str(identifier) for v in ids)
+
+
 def _extract_lists_container(raw: Any) -> list[dict[str, Any]]:
     """Normalize raw shopping lists payload into a list of dicts."""
     if isinstance(raw, dict):
@@ -841,14 +860,27 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         "categories": item_data.get("categories") or [],
                     })
 
-            # Extract categories from facets
+            # Extract category values from facets. Real shape:
+            # facets[].items[] = group labels with nested categories[];
+            # the legacy values[] walk always yielded [] live.
             categories_list = []
+
+            def _walk_facet(nodes: Any) -> None:
+                for node in nodes or []:
+                    if not isinstance(node, dict):
+                        continue
+                    _walk_facet(node.get("categories"))
+                    name = node.get("item") or node.get("value") or node.get("name")
+                    if isinstance(name, str) and name and name not in categories_list:
+                        categories_list.append(name)
+
             for facet in results.get("facets") or []:
-                for item in facet.get("values") or []:
-                    if isinstance(item, dict):
-                        name = item.get("name")
-                        if name and name not in categories_list:
-                            categories_list.append(name)
+                if not isinstance(facet, dict):
+                    continue
+                for entry in facet.get("items") or []:
+                    if isinstance(entry, dict):
+                        _walk_facet(entry.get("categories"))
+                _walk_facet(facet.get("values"))
 
             return {
                 "success": True,
@@ -902,10 +934,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         for candidate in offers:
             if not isinstance(candidate, dict):
                 continue
-            if (
-                candidate.get("identifier") == identifier
-                or str(candidate.get("id")) == str(identifier)
-            ):
+            if _offer_matches(candidate, identifier):
                 offer = candidate
                 break
 
@@ -918,10 +947,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             for candidate in inactive:
                 if not isinstance(candidate, dict):
                     continue
-                if (
-                    candidate.get("identifier") == identifier
-                    or str(candidate.get("id")) == str(identifier)
-                ):
+                if _offer_matches(candidate, identifier):
                     offer = candidate
                     break
 
@@ -1382,10 +1408,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
     async def handle_remove_favorite_recipe(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
-        return {
-            "success": True,
-            "favorite": bool(await coordinator.api_client.remove_favorite_recipe(call.data[ATTR_RECIPE_ID])),
-        }
+        # Upstream's boolean is the operation result, not the new state:
+        # after a successful removal the recipe is NOT a favorite.
+        await coordinator.api_client.remove_favorite_recipe(call.data[ATTR_RECIPE_ID])
+        return {"success": True, "favorite": False}
 
     async def handle_get_recipe_category_list(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
