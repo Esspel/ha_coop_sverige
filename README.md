@@ -334,6 +334,12 @@ data:
 
 ---
 
+## 📋 Service-namn (full list)
+
+Service-namn: `activate_offer`, `add_connected_card`, `add_favorite_product`, `add_favorite_store`, `add_household_member`, `add_item`, `add_offer_to_shopping_list`, `add_recipe_to_shopping_list`, `add_recipe_to_smart_list`, `autocomplete`, `clear_completed`, `create_default_profile`, `create_list`, `delete_connected_card`, `delete_item`, `delete_list`, `get_article_sustainability`, `get_associations`, `get_basket_recommendations`, `get_bonus_transactions`, `get_complementary_recommendations`, `get_connected_cards`, `get_consumption`, `get_consumption_peer`, `get_current_user`, `get_customer_data`, `get_eligible_for_points`, `get_expiring_points`, `get_favorite_products`, `get_favorite_recipes`, `get_grouped_recommendations`, `get_health_summary`, `get_household`, `get_monthly_earnings`, `get_my_recipe_rating`, `get_personal_offers`, `get_point_transactions`, `get_point_withdrawals`, `get_points_matrix`, `get_popular_recommendations`, `get_previous_summary`, `get_product_promotions`, `get_profile`, `get_purchase_history`, `get_recent_recipe_recommendations`, `get_recent_recommendations`, `get_recipe_categories_by_id`, `get_recipe_category_list`, `get_recipe_comments`, `get_recipe_rating`, `get_related_products`, `get_related_products_multiple`, `get_shopping_lists`, `get_smart_shopping_list`, `get_smart_shopping_lists`, `get_store_campaign_page`, `get_store_info`, `get_store_offers`, `get_store_sub_pages`, `get_stores_by_ids`, `get_suggested_list`, `get_timeline_summary`, `get_voucher_details`, `purchase_offer`, `rate_recipe`, `remove_favorite_product`, `remove_favorite_recipe`, `remove_favorite_store`, `remove_recipe_from_smart_list`, `rename_smart_shopping_list`, `save_favorite_recipe`, `save_recipe_comment`, `save_suggested_list`, `search_entities`, `search_entities_by_attribute`, `search_entities_by_id`, `search_ingredients`, `search_pointshop`, `search_pointshop_by_id`, `search_products`, `search_recipes`, `search_recipes_by_ean`, `search_stores_query`, `update_item`, `update_profile`
+
+---
+
 ## 💡 Automations-exempel
 
 ### Lägg till receptingredienser på inköpslistan med en knapp

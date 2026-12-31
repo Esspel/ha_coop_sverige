@@ -3,13 +3,13 @@
 import re
 import sys
 
-sys.path.insert(0, "tests")  # noqa: E402  (conftest stubbing if run standalone)
-import conftest  # noqa: E402,F401
-
+sys.path.insert(0, "tests")
 # Import integration as top-level package modules via a shim package.
 import importlib
 import os
 import types
+
+import conftest  # noqa: F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 pkg = types.ModuleType("ha_coop_sverige")
